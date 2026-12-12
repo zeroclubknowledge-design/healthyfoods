@@ -93,7 +93,7 @@ export default async function initiatePaymentSession(
       quantity: item.quantity,
       modifierIds: (item.modifiers || []).map((modifier: any) => modifier.id),
       specialInstructions: item.specialInstructions,
-    }, { at: cart.scheduledFor || null, orderType: cart.orderType }))
+    }, { at: cart.scheduledFor || null, orderType: cart.orderType, weekly: "pay" }))
   );
   const subtotal = validatedItems.reduce((sum: number, item: any) => sum + item.unitPrice * item.quantity, 0);
   const settings = await getStoreDeliverySettings(context);

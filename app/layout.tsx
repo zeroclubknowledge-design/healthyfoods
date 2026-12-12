@@ -15,12 +15,13 @@ const geistMono = Geist_Mono({
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getStoreSettings().catch(() => null);
-  const name = String(settings?.name || "").trim() || "Order online";
+  const name = String(settings?.name || "").trim() || "Healthy Foods";
   return {
     title: name,
     description: settings?.tagline || settings?.heroHeadline || `Order from ${name}`,
     icons: {
-      icon: "/favicon.svg",
+      icon: "/brand/healthy-foods-icon.png",
+      apple: "/brand/apple-icon.png",
     },
   };
 }

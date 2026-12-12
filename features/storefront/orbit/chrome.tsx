@@ -9,12 +9,23 @@ import { storefrontFont } from "@/features/storefront/lib/fonts"
 import { Bag, CartButton, useOrbitCart } from "./cart"
 import { MORE_LINKS, NAV_LINKS } from "./links"
 
-/** The store's mark (the icon saved in Store Settings, tinted by its Logo Color) beside its name in the wordmark face. */
-export function Brand({ name, mark, hue, style }: { name: string; mark: string; hue?: string | null; style?: React.CSSProperties }) {
+/** The Healthy Foods logo, exactly as supplied (background removed), linking home. */
+export function Brand({ name, style }: { name: string; mark?: string; hue?: string | null; style?: React.CSSProperties }) {
   return (
     <Link href="/" className="o-brand" aria-label={`${name}, home`} style={style}>
-      {mark ? <span className="o-brand-mark" style={{ filter: `hue-rotate(${hue || "0"}deg)` }} dangerouslySetInnerHTML={{ __html: mark }} aria-hidden="true" /> : null}
-      <span className="o-brand-name" aria-hidden="true">{name.trim()}</span>
+      <img src="/brand/healthy-foods-logo.png" alt={name} className="o-brand-logo" width={772} height={284} />
+    </Link>
+  )
+}
+
+export type WeekStatus = { phase: "open" | "upcoming" | "closed" | "none"; label: string }
+
+/** Where this week's ordering stands: open Monday–Friday for the coming Saturday's cook. */
+function WeekBadge({ week }: { week: WeekStatus }) {
+  return (
+    <Link href="/#how" className="o-status">
+      <span className="o-dot" data-on={week.phase === "open" ? "true" : "false"} aria-hidden="true" />
+      <span>{week.label}</span>
     </Link>
   )
 }
@@ -45,6 +56,7 @@ export function Header({
   timezone,
   locale,
   status,
+  week,
 }: {
   name: string
   mark: string
@@ -54,6 +66,7 @@ export function Header({
   timezone: string
   locale: string
   status: ServiceStatus
+  week?: WeekStatus
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const pathname = usePathname()
@@ -71,14 +84,14 @@ export function Header({
     {banner ? <p className="o-banner">{banner}</p> : null}
     <header className="o-header">
       <div className="o-shell o-header-row">
-        <Brand name={name} mark={mark} hue={hue} />
+        <Brand name={name} />
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <nav className="o-nav" aria-label="Storefront">
             {NAV_LINKS.map((link) => (
               <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined}>{link.label}</Link>
             ))}
           </nav>
-          <LiveStatus hours={hours} timezone={timezone} locale={locale} initial={status} />
+          {week ? <WeekBadge week={week} /> : <LiveStatus hours={hours} timezone={timezone} locale={locale} initial={status} />}
           <CartButton />
           <button type="button" className="o-icon-btn" aria-label="More pages" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16" /></svg>
@@ -115,7 +128,7 @@ const TABS = [
   { href: "/", label: "Home", on: (p: string) => p === "/", icon: <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" /> },
   { href: "/menu", label: "Menu", on: (p: string) => p.startsWith("/menu"), icon: <path d="M7 3.5v7M4.5 3.5v4a2.5 2.5 0 0 0 5 0v-4M7 10.5v10M17.5 20.5v-17c-2 1-3.2 3.4-3.2 6.4v3.1h3.2" /> },
   { href: "/find-order", label: "Orders", on: (p: string) => p.startsWith("/find-order") || p.startsWith("/order"), icon: <path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8zM9 8.5h6M9 12.5h6" /> },
-  { href: "/account", label: "Account", on: (p: string) => p.startsWith("/account"), icon: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c.6-3.6 3.6-5.5 7.5-5.5s6.9 1.9 7.5 5.5" /> },
+  { href: "/watch", label: "Watch", on: (p: string) => p.startsWith("/watch"), icon: <path d="M3.5 6.5h17v11h-17zM8.5 20.5h7M12 17.5v3M10.5 9.5l4 2.5-4 2.5z" /> },
 ]
 const DOCK_HREFS = new Set(TABS.map((tab) => tab.href))
 

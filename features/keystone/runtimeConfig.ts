@@ -21,11 +21,11 @@ export function getRuntimeConfig() {
   }
 
   const storage = {
-    bucketName: requiredProductionEnv("S3_BUCKET_NAME", process.env.S3_BUCKET_NAME) || "keystone-test",
-    region: requiredProductionEnv("S3_REGION", process.env.S3_REGION) || "ap-southeast-2",
-    accessKeyId: requiredProductionEnv("S3_ACCESS_KEY_ID", process.env.S3_ACCESS_KEY_ID) || "keystone",
-    secretAccessKey: requiredProductionEnv("S3_SECRET_ACCESS_KEY", process.env.S3_SECRET_ACCESS_KEY) || "keystone",
-    endpoint: requiredProductionEnv("S3_ENDPOINT", process.env.S3_ENDPOINT) || "https://sfo3.digitaloceanspaces.com",
+    bucketName: process.env.S3_BUCKET_NAME?.trim() || "keystone-test",
+    region: process.env.S3_REGION?.trim() || "ap-southeast-2",
+    accessKeyId: process.env.S3_ACCESS_KEY_ID?.trim() || "keystone",
+    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY?.trim() || "keystone",
+    endpoint: process.env.S3_ENDPOINT?.trim() || "https://sfo3.digitaloceanspaces.com",
   };
 
   if (production && sessionSecret === DEVELOPMENT_SESSION_SECRET) {

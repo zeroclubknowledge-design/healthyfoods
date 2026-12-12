@@ -170,29 +170,31 @@ model MenuCategory {
 }
 
 model MenuItem {
-  id                        String             @id @default(cuid())
-  name                      String             @default("")
-  menuItemImages            MenuItemImage[]    @relation("MenuItem_menuItemImages")
-  description               Json               @default("[{\"type\":\"paragraph\",\"children\":[{\"text\":\"\"}]}]")
-  price                     Int
-  available                 Boolean            @default(true)
-  featured                  Boolean            @default(false)
-  popular                   Boolean            @default(false)
-  prepTime                  Int?               @default(15)
-  calories                  Int?
-  kitchenStation            String?            @default("grill")
-  allergens                 Json               @default("[]")
-  dietaryFlags              Json               @default("[]")
-  mealPeriods               Json               @default("[\"all_day\"]")
-  category                  MenuCategory?      @relation("MenuItem_category", fields: [categoryId], references: [id])
-  categoryId                String?            @map("category")
-  modifiers                 MenuItemModifier[] @relation("MenuItemModifier_menuItem")
-  createdAt                 DateTime           @default(now())
-  updatedAt                 DateTime           @default(now()) @updatedAt
-  from_OrderItem_menuItem   OrderItem[]        @relation("OrderItem_menuItem")
-  from_Recipe_menuItem      Recipe[]           @relation("Recipe_menuItem")
-  from_CartItem_menuItem    CartItem[]         @relation("CartItem_menuItem")
-  from_PrepStation_menuItem PrepStation[]      @relation("PrepStation_menuItem")
+  id                         String             @id @default(cuid())
+  name                       String             @default("")
+  menuItemImages             MenuItemImage[]    @relation("MenuItem_menuItemImages")
+  description                Json               @default("[{\"type\":\"paragraph\",\"children\":[{\"text\":\"\"}]}]")
+  price                      Int
+  available                  Boolean            @default(true)
+  featured                   Boolean            @default(false)
+  popular                    Boolean            @default(false)
+  prepTime                   Int?               @default(15)
+  calories                   Int?
+  kitchenStation             String?            @default("grill")
+  allergens                  Json               @default("[]")
+  dietaryFlags               Json               @default("[]")
+  mealPeriods                Json               @default("[\"all_day\"]")
+  category                   MenuCategory?      @relation("MenuItem_category", fields: [categoryId], references: [id])
+  categoryId                 String?            @map("category")
+  modifiers                  MenuItemModifier[] @relation("MenuItemModifier_menuItem")
+  createdAt                  DateTime           @default(now())
+  updatedAt                  DateTime           @default(now()) @updatedAt
+  from_OrderItem_menuItem    OrderItem[]        @relation("OrderItem_menuItem")
+  from_Recipe_menuItem       Recipe[]           @relation("Recipe_menuItem")
+  from_CartItem_menuItem     CartItem[]         @relation("CartItem_menuItem")
+  from_PrepStation_menuItem  PrepStation[]      @relation("PrepStation_menuItem")
+  from_WeeklyMenu_menuItems  WeeklyMenu[]       @relation("WeeklyMenu_menuItems")
+  from_CookEpisode_menuItems CookEpisode[]      @relation("CookEpisode_menuItems")
 
   @@index([categoryId])
 }
@@ -277,6 +279,8 @@ model RestaurantOrder {
   payments                       Payment[]             @relation("Payment_order")
   discounts                      Discount[]            @relation("Discount_orders")
   giftCards                      GiftCard[]            @relation("GiftCard_order")
+  weeklyMenu                     WeeklyMenu?           @relation("RestaurantOrder_weeklyMenu", fields: [weeklyMenuId], references: [id])
+  weeklyMenuId                   String?               @map("weeklyMenu")
   createdAt                      DateTime              @default(now())
   updatedAt                      DateTime              @default(now()) @updatedAt
   from_KitchenMessage_order      KitchenMessage[]      @relation("KitchenMessage_order")
@@ -292,6 +296,7 @@ model RestaurantOrder {
   @@index([customerId])
   @@index([serverId])
   @@index([createdById])
+  @@index([weeklyMenuId])
 }
 
 model Address {
@@ -1128,6 +1133,42 @@ model ManagerApproval {
   @@index([expiresAt])
   @@index([requestedById])
   @@index([approvedById])
+}
+
+model WeeklyMenu {
+  id                          String            @id @default(cuid())
+  title                       String            @default("")
+  cookDate                    String            @unique @default("")
+  status                      String            @default("draft")
+  note                        String            @default("")
+  menuItems                   MenuItem[]        @relation("WeeklyMenu_menuItems")
+  orders                      RestaurantOrder[] @relation("RestaurantOrder_weeklyMenu")
+  createdAt                   DateTime          @default(now())
+  updatedAt                   DateTime          @default(now()) @updatedAt
+  from_CookEpisode_weeklyMenu CookEpisode[]     @relation("CookEpisode_weeklyMenu")
+}
+
+model CookEpisode {
+  id              String      @id @default(cuid())
+  title           String      @default("")
+  season          Int         @default(1)
+  episodeNumber   Int         @default(1)
+  summary         String      @default("")
+  steps           String      @default("")
+  ingredients     String      @default("")
+  videoPath       String      @default("")
+  videoUrl        String      @default("")
+  thumbnailPath   String      @default("")
+  durationSeconds Int?
+  status          String      @default("draft")
+  publishedAt     DateTime?
+  weeklyMenu      WeeklyMenu? @relation("CookEpisode_weeklyMenu", fields: [weeklyMenuId], references: [id])
+  weeklyMenuId    String?     @map("weeklyMenu")
+  menuItems       MenuItem[]  @relation("CookEpisode_menuItems")
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @default(now()) @updatedAt
+
+  @@index([weeklyMenuId])
 }
 
 enum PaymentCollectionDescriptionType {

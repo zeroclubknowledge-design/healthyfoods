@@ -17,6 +17,7 @@ import { isKitchenActiveOrderStatus, SCHEDULED_HOLD_REASON, syncKitchenTicketsFo
 import { formatScheduled, leadForOrderType } from "../../lib/order-ahead";
 import { orderReceivedText } from "../../lib/order-confirmation-text";
 import { validateCartItemInput } from "../utils/cartItemValidation";
+import { resolveWeeklyMenuForOrder } from "../utils/weeklyMenu";
 import { appendAuditEventWithClient } from "../utils/audit";
 import { freezeOrderPricingPolicy, getOrderPricingPolicy } from "../utils/orderPricingPolicy";
 import { attachCheckoutRecipeWithClient } from "../utils/inventoryRecipeSnapshot";
@@ -162,7 +163,7 @@ export default async function completeActiveCart(
         quantity: item.quantity,
         modifierIds: (item.modifiers || []).map((modifier: any) => modifier.id),
         specialInstructions: item.specialInstructions,
-      }, { at: cart.scheduledFor || null, orderType: cart.orderType })
+      }, { at: cart.scheduledFor || null, orderType: cart.orderType, weekly: "pay" })
     )
   );
 
@@ -329,6 +330,12 @@ export default async function completeActiveCart(
   const schedule = scheduledFor && fireAt
     ? { scheduledFor, fireAt, ...(fireAt.getTime() > Date.now() ? { onHold: true, holdReason: SCHEDULED_HOLD_REASON } : {}) }
     : {};
+  // Link the order to its cooking week so the kitchen's Saturday prep list picks it up.
+  const weeklyMenu = await resolveWeeklyMenuForOrder(
+    context,
+    (validatedItems || []).map((item: any) => String(item?.menuItem?.id || item?.menuItemId || "")),
+    quote?.createdAt ? new Date(quote.createdAt) : new Date(),
+  ).catch(() => null);
   const result = await prisma.$transaction(async (tx: any) => {
     const lockedCart = await tx.cart.findUnique({
       where: { id: cartId },
@@ -378,6 +385,7 @@ export default async function completeActiveCart(
         deliveryZip: isDeliveryOrder ? cart.deliveryZip || "" : "",
         deliveryCountryCode: isDeliveryOrder ? cart.deliveryCountryCode || "" : "",
         secretKey,
+        ...(weeklyMenu ? { weeklyMenuId: weeklyMenu.id } : {}),
         ...schedule,
         ...(quote?.promo?.discountId ? { discounts: { connect: { id: quote.promo.discountId } } } : {}),
       },

@@ -7,6 +7,8 @@ import { retrieveCart } from "@/features/storefront/lib/data/cart"
 import { getCartPromo } from "@/features/storefront/lib/data/public"
 import { getUser } from "@/features/storefront/lib/data/user"
 import { getStoreSettings } from "@/features/storefront/lib/data/menu"
+import { getCurrentWeek } from "@/features/storefront/lib/data/weekly"
+import { WeekBanner } from "./Weekly"
 import { storeOwnMark } from "@/features/storefront/lib/store-mark"
 import { Arcs } from "./Arcs"
 import { Brand } from "./chrome"
@@ -19,7 +21,7 @@ export const checkoutMetadata = { title: "Checkout" }
 /** Checkout keeps the guest focused: the store mark, a way back, and nothing else up top. */
 export async function OrbitCheckoutLayout({ children }: { children: React.ReactNode }) {
   const settings = await getStoreSettings()
-  const name = String(settings?.name || "Restaurant").trim()
+  const name = String(settings?.name || "Healthy Foods").trim()
   const mark = storeOwnMark(settings?.logoIcon)
   return (
     <div className="orbit-ui o-page o-checkout">
@@ -51,7 +53,9 @@ export async function OrbitCheckoutPage() {
   if (!cart || !Array.isArray(cart.items) || cart.items.length === 0) {
     return <Unavailable title="Your order is empty" message="Add a dish from the menu, then come back here to choose pickup or delivery and pay." />
   }
-  const [customer, settings] = await Promise.all([getUser(), getStoreSettings()])
+  const [customer, storeSettings, weeklyMenu] = await Promise.all([getUser(), getStoreSettings(), getCurrentWeek()])
+  // The checkout steps read the week from settings: the cook day replaces the pickup/delivery time picker.
+  const settings = { ...(storeSettings || {}), weeklyMenu }
   return (
     <Wrapper cart={cart}>
       <CheckoutPaymentStateProvider>
@@ -60,6 +64,7 @@ export async function OrbitCheckoutPage() {
             <span className="o-thin">Finish your</span>
             <span className="o-heavy">Order</span>
           </h1>
+          {weeklyMenu?.phase !== "open" ? <div style={{ marginBottom: 24 }}><WeekBanner week={weeklyMenu} /></div> : null}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-10">
             <CheckoutForm cart={cart} customer={customer} storeSettings={settings} />
             <CheckoutSummary cart={cart} customer={customer} storeSettings={settings} />

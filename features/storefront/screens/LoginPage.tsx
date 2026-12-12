@@ -14,11 +14,11 @@ export default function LoginPage() {
   const [signupError, signupAction, isSignupPending] = useActionState(signUp, null)
 
   return (
-    <div className="storefront-card grid w-full max-w-5xl overflow-hidden lg:grid-cols-[0.9fr_1.1fr]">
+    <div className="storefront-card mx-auto grid w-full max-w-5xl overflow-hidden md:grid-cols-[0.9fr_1.1fr]">
       <div className="bg-[color-mix(in_oklab,var(--o-peach,#ffb8a8)_26%,white)] p-6 sm:p-10 lg:p-12">
         <h2 className="text-[1.6rem] uppercase leading-none tracking-[-0.02em] text-foreground sm:text-[2rem]">
           <span className="block font-extralight">{view === "signin" ? "Welcome" : "Create your"}</span>
-          <span className="block font-extrabold">{view === "signin" ? "Back" : "Account"}</span>
+          <span className="block font-extrabold text-[var(--o-red,#e4020b)]">{view === "signin" ? "Back" : "Account"}</span>
         </h2>
         <p className="mt-4 max-w-[40ch] text-pretty text-base leading-relaxed text-ink">
           {view === "signin"

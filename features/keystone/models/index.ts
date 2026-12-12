@@ -47,6 +47,8 @@ import { PaymentWebhookEvent } from './PaymentWebhookEvent';
 import { KitchenTicketEvent } from './KitchenTicketEvent';
 import { IdempotencyKey } from './IdempotencyKey';
 import { ManagerApproval } from './ManagerApproval';
+import { WeeklyMenu } from './WeeklyMenu';
+import { CookEpisode } from './CookEpisode';
 
 export const models = {
   User,
@@ -98,6 +100,8 @@ export const models = {
   KitchenTicketEvent,
   IdempotencyKey,
   ManagerApproval,
+  WeeklyMenu,
+  CookEpisode,
 };
 
 export default models;

@@ -19,6 +19,9 @@ import {
   CalendarDays,
   BookOpen,
   Trash2,
+  Salad,
+  ClipboardCheck,
+  Clapperboard,
 } from 'lucide-react'
 
 export interface PlatformNavItem {
@@ -38,6 +41,11 @@ export interface PlatformNavGroup {
 }
 
 export const platformNavItems: PlatformNavItem[] = [
+  // Healthy Foods weekly cycle: publish Saturday's meals, take orders Mon–Fri, cook Saturday, film it.
+  { title: 'Saturday Menus', href: '/platform/weekly-menu',    color: 'green',  description: 'Choose the meals you will cook each Saturday; customers order Monday to Friday.', icon: Salad,          group: 'standalone' },
+  { title: 'Saturday Prep',  href: '/platform/saturday-prep',  color: 'red',    description: 'Orders, payments, addresses and the cook list for each Saturday.',               icon: ClipboardCheck, group: 'standalone' },
+  { title: 'Healthy Foods TV', href: '/platform/cook-series',  color: 'orange', description: 'Upload your weekly cooking videos and explain each step.',                       icon: Clapperboard,   group: 'standalone' },
+
   // Standalone
   { title: 'Orders',        href: '/platform/orders',          color: 'blue',   description: 'Manage customer orders, delivery, and dine-in.',                          icon: Ticket,       group: 'standalone' },
   { title: 'KDS',           href: '/platform/kds',             color: 'orange', description: 'Kitchen Display System for order fulfillment.',                           icon: ChefHat,      group: 'standalone' },

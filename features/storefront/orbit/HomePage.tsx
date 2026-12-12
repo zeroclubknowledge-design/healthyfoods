@@ -10,13 +10,17 @@ import { PlateCard } from "./PlateCard"
 import { Arcs } from "./Arcs"
 import { categoryIdOf, inMenuOrder, orbitDishes, plateFor, sectionTitle, toPlateCard, usedCategories } from "./lib"
 import { Unavailable } from "./Unavailable"
+import { HowItWorks, WeekBanner } from "./Weekly"
+import { TvTeaser } from "./Watch"
+import { getCurrentWeek } from "@/features/storefront/lib/data/weekly"
+import { getEpisodes } from "@/features/storefront/lib/data/episodes"
 import { isDeliveryConfigured } from "@/features/lib/delivery-zones"
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getStoreSettings()
   const name = String(settings?.name || "").trim()
   return {
-    title: name ? `${name} | Order pickup & delivery` : "Order online",
+    title: name ? `${name} | Fresh meals cooked every Saturday` : "Healthy Foods",
     description: settings?.tagline || settings?.heroHeadline || "",
   }
 }
@@ -36,6 +40,7 @@ export default async function OrbitHomePage() {
   if (!settings) return <Unavailable title="We're not taking orders online yet" message="Please check back soon or contact the restaurant directly." />
 
   const name = String(settings.name || "").trim()
+  const [week, episodes] = await Promise.all([getCurrentWeek(), getEpisodes()])
   const money = getCurrencyConfig(settings)
   const timezone = settings.timezone || "America/New_York"
   const status = getServiceStatus(settings.hours, timezone, money.locale)
@@ -64,6 +69,10 @@ export default async function OrbitHomePage() {
         </section>
       )}
 
+      <div className="o-shell"><WeekBanner week={week} /></div>
+
+      <HowItWorks />
+
       {/* Menu categories */}
       <section id="menu" className="o-section o-rel" aria-labelledby="home-menu">
         <Arcs variant="menu" />
@@ -73,6 +82,7 @@ export default async function OrbitHomePage() {
               <span className="o-thin">The</span>
               <span className="o-heavy">Menu</span>
             </h2>
+            {week ? <p className="o-lede" style={{ margin: "10px auto 0", textAlign: "center" }}>For {week.cookDayLabel}</p> : null}
           </div>
           <div className="o-cats">
             {sections.map((category) => {
@@ -91,7 +101,7 @@ export default async function OrbitHomePage() {
             })}
           </div>
           <p style={{ textAlign: "center", marginTop: 24 }}>
-            <Link href="/menu" className="o-btn o-btn-ghost">See the full menu</Link>
+            <Link href="/menu" className="o-btn o-btn-ghost">See all of this week&rsquo;s meals</Link>
           </p>
         </div>
       </section>
@@ -103,8 +113,8 @@ export default async function OrbitHomePage() {
           <div className="o-shell">
             <div className="o-section-head">
               <h2 id="home-popular" className="o-split o-split-lg">
-                <span className="o-thin">Most</span>
-                <span className="o-heavy">Ordered</span>
+                <span className="o-thin">This</span>
+                <span className="o-heavy">Saturday</span>
               </h2>
               <Link href="/menu" className="o-link" style={{ minHeight: 44, display: "inline-flex", alignItems: "center" }}>Everything on the menu</Link>
             </div>
@@ -115,35 +125,29 @@ export default async function OrbitHomePage() {
         </section>
       ) : null}
 
+      <TvTeaser episodes={episodes.slice(0, 4)} />
+
       {/* Hours & location, and about */}
       <section id="visit" className="o-section o-rel" aria-labelledby="home-visit" style={{ scrollMarginTop: 90 }}>
         <Arcs variant="visit" />
         <div className="o-shell" style={{ display: "grid", gap: "2rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 22rem), 1fr))", alignItems: "start" }}>
           <div className="o-glass" style={{ padding: "clamp(1.25rem, 4vw, 2rem)" }}>
             <h2 id="home-visit" className="o-split o-split-md">
-              <span className="o-thin">Hours &amp;</span>
-              <span className="o-heavy">Location</span>
+              <span className="o-thin">Delivery &amp;</span>
+              <span className="o-heavy">Contact</span>
             </h2>
-            <p style={{ display: "flex", alignItems: "center", gap: 8, margin: "14px 0 18px", fontWeight: 600 }}>
-              <span className="o-dot" data-on={status.isOpen ? "true" : "false"} aria-hidden="true" />
-              {status.isOpen ? "Open now" : "Closed now"}{status.detail ? ` · ${status.detail}` : ""}
-            </p>
-            <div style={{ display: "grid", gap: "1.5rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))" }}>
+            <div style={{ display: "grid", gap: "1.5rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))", marginTop: 18 }}>
               <dl className="o-hours">
-                {hours.map((row) => (
-                  <div key={row.day} style={{ display: "contents" }}>
-                    <dt data-today={row.day === today ? "true" : undefined}>{row.day}</dt>
-                    <dd data-today={row.day === today ? "true" : undefined}>{row.value}</dd>
-                  </div>
-                ))}
+                <dt>Mon – Fri</dt><dd>Order &amp; pay online</dd>
+                <dt>Saturday</dt><dd>Cooked &amp; delivered</dd>
               </dl>
               <div>
                 <p style={{ fontWeight: 700, margin: 0 }}>{name}</p>
                 {address ? <p style={{ margin: "4px 0 0", lineHeight: 1.5 }}>{address}</p> : null}
                 {settings.phone ? <p style={{ margin: "4px 0 0" }}><a className="o-link" href={`tel:${String(settings.phone).replace(/[^\d+]/g, "")}`}>{settings.phone}</a></p> : null}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
-                  {pickup ? <span className="o-tag" style={{ background: "color-mix(in oklab, var(--o-mint) 70%, white)" }}>Pickup in {pickup}</span> : null}
-                  {delivery ? <span className="o-tag" style={{ background: "color-mix(in oklab, var(--o-sky) 70%, white)" }}>Delivery in {delivery}</span> : null}
+                  <span className="o-tag" style={{ background: "color-mix(in oklab, var(--o-mint) 70%, white)" }}>Pickup on Saturday</span>
+                  {delivery ? <span className="o-tag" style={{ background: "color-mix(in oklab, var(--o-peach) 70%, white)" }}>Saturday delivery</span> : null}
                 </div>
                 {address ? <a className="o-btn o-btn-ghost" style={{ marginTop: 16 }} href={`https://maps.google.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer">Get directions</a> : null}
               </div>
@@ -158,7 +162,7 @@ export default async function OrbitHomePage() {
             {settings.heroHeadline ? <p style={{ fontSize: "1.25rem", fontWeight: 600, margin: "1.25rem 0 0.5rem", maxWidth: "30ch" }}>{settings.heroHeadline}</p> : null}
             {settings.tagline ? <p className="o-lede">{settings.tagline}{settings.heroTagline ? `. ${settings.heroTagline}.` : "."}</p> : null}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 22 }}>
-              <Link href="/menu" className="o-btn">Start an order</Link>
+              <Link href="/menu" className="o-btn">Order for Saturday</Link>
               <Link href="/find-order" className="o-btn o-btn-ghost">Check an order</Link>
             </div>
           </div>

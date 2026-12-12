@@ -2,7 +2,6 @@
 import { gql } from "graphql-request"
 import { openfrontClient } from "../config"
 import { cache } from "react"
-import { mealAvailable } from "@/features/lib/restaurant-hours"
 import type { StorefrontPaymentConfig } from "../store-data"
 import { StorefrontDataUnavailableError } from "./errors"
 
@@ -127,8 +126,11 @@ export const getMenuItems = cache(async function (categoryId?: string, strict = 
 
   try {
     const data = await openfrontClient.request(GET_MENU_ITEMS_QUERY, { where });
-    const settings = await getStoreSettings(strict);
-    return (data?.menuItems || []).filter((item: any) => mealAvailable(item.mealPeriods, settings?.hours, settings?.timezone || 'UTC') && mealAvailable(item.category?.mealPeriods, settings?.hours, settings?.timezone || 'UTC'));
+    // Healthy Foods sells one Saturday menu at a time: only the meals the admin put on this week's menu show.
+    const { getCurrentWeek } = await import("./weekly");
+    const week = await getCurrentWeek();
+    const onMenu = new Set(week?.menuItemIds || []);
+    return (data?.menuItems || []).filter((item: any) => onMenu.has(item.id));
   } catch (error) {
     console.error('Error fetching menu items:', error);
     if (strict) {
@@ -171,7 +173,10 @@ export const getFeaturedMenuItems = cache(async function (take = 8) {
 
   try {
     const data = await openfrontClient.request(GET_FEATURED_ITEMS_QUERY, { take });
-    return data?.menuItems || [];
+    const { getCurrentWeek } = await import("./weekly");
+    const week = await getCurrentWeek();
+    const onMenu = new Set(week?.menuItemIds || []);
+    return (data?.menuItems || []).filter((item: any) => onMenu.has(item.id));
   } catch (error) {
     console.error('Error fetching featured items:', error);
     return [];

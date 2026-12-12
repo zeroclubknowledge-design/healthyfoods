@@ -232,6 +232,26 @@ export function DishOrbit({
     shown.current = to
   }, [index, n, dishes, reduced])
 
+  // Dish names are sized from a letter-width estimate; measure the real text and shrink any line that
+  // would still run past the title area (into the order card), once the font has loaded.
+  useEffect(() => {
+    const fit = () => {
+      for (const head of heads.current) {
+        if (!head) continue
+        const room = head.parentElement?.clientWidth || head.clientWidth
+        head.querySelectorAll<HTMLElement>(".dsh-t1, .dsh-t2").forEach((line) => {
+          line.style.fontSize = line.dataset.size || line.style.fontSize
+          line.dataset.size = line.style.fontSize
+          if (line.scrollWidth > room) {
+            const px = parseFloat(getComputedStyle(line).fontSize)
+            line.style.fontSize = `${Math.floor(px * (room / line.scrollWidth) * 10) / 10}px`
+          }
+        })
+      }
+    }
+    fit()
+    document.fonts?.ready.then(fit)
+  }, [dishes])
   useEffect(() => () => { tlRef.current?.kill() }, [])
   useEffect(() => { setNote(null); setAdding("idle") }, [index])
 

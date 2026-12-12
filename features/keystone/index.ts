@@ -1,4 +1,6 @@
 import { s3ForcePathStyle } from "./lib/s3-storage";
+import path from "node:path";
+import { hasS3, mediaRoot } from "./lib/media-storage";
 import { createAuth } from "@keystone-6/auth";
 import { config } from "@keystone-6/core";
 import "dotenv/config";
@@ -222,17 +224,27 @@ export default withAuth(
     },
     lists: models,
     storage: {
-      my_images: {
-        kind: "s3",
-        type: "image",
-        bucketName,
-        region,
-        accessKeyId,
-        secretAccessKey,
-        endpoint,
-        signed: { expiry: 5000 },
-        forcePathStyle: s3ForcePathStyle(endpoint),
-      },
+      // Meal photos go to S3 when it is configured; otherwise they are kept on this server and
+      // served from /api/media/images, so the admin can upload photos with no extra setup.
+      my_images: hasS3()
+        ? {
+            kind: "s3",
+            type: "image",
+            bucketName,
+            region,
+            accessKeyId,
+            secretAccessKey,
+            endpoint,
+            signed: { expiry: 5000 },
+            forcePathStyle: s3ForcePathStyle(endpoint),
+          }
+        : {
+            kind: "local",
+            type: "image",
+            generateUrl: (file: string) => `/api/media/images${file}`,
+            serverRoute: null,
+            storagePath: path.join(mediaRoot(), "images"),
+          },
     },
     ui: {
       isAccessAllowed: ({ session }) => permissions.canAccessDashboard({ session }),

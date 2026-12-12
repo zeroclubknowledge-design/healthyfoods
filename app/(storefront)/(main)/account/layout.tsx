@@ -18,7 +18,7 @@ export default async function AccountLayout({ dashboard, login }: { dashboard?: 
             <div className="storefront-card o-acct-panel">{dashboard}<AccountPrivacy /></div>
           </div>
         ) : (
-          <div style={{ maxWidth: 560 }}>{login}</div>
+          <div className="o-acct-login">{login}</div>
         )}
       </div>
     </div>

@@ -8,6 +8,8 @@ import { PlateCard } from "./PlateCard"
 import { Arcs } from "./Arcs"
 import { categoryIdOf, inMenuOrder, sectionTitle, toPlateCard, usedCategories } from "./lib"
 import { Unavailable } from "./Unavailable"
+import { WeekBanner } from "./Weekly"
+import { getCurrentWeek } from "@/features/storefront/lib/data/weekly"
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getStoreSettings()
@@ -25,6 +27,7 @@ export default async function OrbitMenuPage() {
     if (!(error instanceof StorefrontDataUnavailableError)) throw error
     return <Unavailable title="We can't load the menu right now" message="Please try again in a moment." action={false} />
   }
+  const week = await getCurrentWeek()
   const money = getCurrencyConfig(settings)
   const ordered = inMenuOrder(items, categories)
   const sections = usedCategories(categories, items)
@@ -36,10 +39,9 @@ export default async function OrbitMenuPage() {
       <section className="o-pagehero">
         <Arcs variant="page" />
         <div className="o-shell">
-          <h1 className="o-split o-split-xl"><span className="o-thin">The</span><span className="o-heavy">Menu</span></h1>
-          <p className="o-lede" style={{ marginTop: 12 }}>
-            {items.length} dishes, cooked to order{settings?.estimatedPickup ? `. Pickup in ${settings.estimatedPickup}` : ""}.
-          </p>
+          <h1 className="o-split o-split-xl"><span className="o-thin">This week&rsquo;s</span><span className="o-heavy">Menu</span></h1>
+          {week ? <p className="o-lede" style={{ marginTop: 12 }}>{items.length} meal{items.length === 1 ? "" : "s"}, cooked fresh on {week.cookDayLabel}.</p> : null}
+          <WeekBanner week={week} />
         </div>
       </section>
 
@@ -74,7 +76,7 @@ export default async function OrbitMenuPage() {
           )
         })}
         {!sections.length && !loose.length ? (
-          <p className="o-lede" style={{ padding: "3rem 0" }}>Nothing is on the menu right now. <Link className="o-link" href="/#visit">See our hours</Link>.</p>
+          <p className="o-lede" style={{ padding: "3rem 0" }}>No meals are on the menu yet. <Link className="o-link" href="/watch">Watch Healthy Foods TV</Link> while you wait.</p>
         ) : null}
       </div>
     </>

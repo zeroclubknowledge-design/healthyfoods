@@ -1336,6 +1336,7 @@ type RestaurantOrder {
   discountsCount(where: DiscountWhereInput! = {}): Int
   giftCards(where: GiftCardWhereInput! = {}, orderBy: [GiftCardOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: GiftCardWhereUniqueInput): [GiftCard!]
   giftCardsCount(where: GiftCardWhereInput! = {}): Int
+  weeklyMenu: WeeklyMenu
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -1388,6 +1389,7 @@ input RestaurantOrderWhereInput {
   payments: PaymentManyRelationFilter
   discounts: DiscountManyRelationFilter
   giftCards: GiftCardManyRelationFilter
+  weeklyMenu: WeeklyMenuWhereInput
   createdAt: DateTimeFilter
   updatedAt: DateTimeFilter
 }
@@ -1496,6 +1498,7 @@ input RestaurantOrderUpdateInput {
   payments: PaymentRelateToManyForUpdateInput
   discounts: DiscountRelateToManyForUpdateInput
   giftCards: GiftCardRelateToManyForUpdateInput
+  weeklyMenu: WeeklyMenuRelateToOneForUpdateInput
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -1539,6 +1542,12 @@ input GiftCardRelateToManyForUpdateInput {
   set: [GiftCardWhereUniqueInput!]
   create: [GiftCardCreateInput!]
   connect: [GiftCardWhereUniqueInput!]
+}
+
+input WeeklyMenuRelateToOneForUpdateInput {
+  create: WeeklyMenuCreateInput
+  connect: WeeklyMenuWhereUniqueInput
+  disconnect: Boolean
 }
 
 input RestaurantOrderUpdateArgs {
@@ -1585,6 +1594,7 @@ input RestaurantOrderCreateInput {
   payments: PaymentRelateToManyForCreateInput
   discounts: DiscountRelateToManyForCreateInput
   giftCards: GiftCardRelateToManyForCreateInput
+  weeklyMenu: WeeklyMenuRelateToOneForCreateInput
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -1617,6 +1627,11 @@ input DiscountRelateToManyForCreateInput {
 input GiftCardRelateToManyForCreateInput {
   create: [GiftCardCreateInput!]
   connect: [GiftCardWhereUniqueInput!]
+}
+
+input WeeklyMenuRelateToOneForCreateInput {
+  create: WeeklyMenuCreateInput
+  connect: WeeklyMenuWhereUniqueInput
 }
 
 type Address {
@@ -5494,6 +5509,186 @@ input ManagerApprovalCreateInput {
   updatedAt: DateTime
 }
 
+type WeeklyMenu {
+  id: ID!
+  title: String
+  cookDate: String
+  status: String
+  note: String
+  menuItems(where: MenuItemWhereInput! = {}, orderBy: [MenuItemOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: MenuItemWhereUniqueInput): [MenuItem!]
+  menuItemsCount(where: MenuItemWhereInput! = {}): Int
+  orders(where: RestaurantOrderWhereInput! = {}, orderBy: [RestaurantOrderOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: RestaurantOrderWhereUniqueInput): [RestaurantOrder!]
+  ordersCount(where: RestaurantOrderWhereInput! = {}): Int
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input WeeklyMenuWhereUniqueInput {
+  id: ID
+  cookDate: String
+}
+
+input WeeklyMenuWhereInput {
+  AND: [WeeklyMenuWhereInput!]
+  OR: [WeeklyMenuWhereInput!]
+  NOT: [WeeklyMenuWhereInput!]
+  id: IDFilter
+  title: StringFilter
+  cookDate: StringFilter
+  status: StringFilter
+  note: StringFilter
+  menuItems: MenuItemManyRelationFilter
+  orders: RestaurantOrderManyRelationFilter
+  createdAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+}
+
+input WeeklyMenuOrderByInput {
+  id: OrderDirection
+  title: OrderDirection
+  cookDate: OrderDirection
+  status: OrderDirection
+  note: OrderDirection
+  createdAt: OrderDirection
+  updatedAt: OrderDirection
+}
+
+input WeeklyMenuUpdateInput {
+  title: String
+  cookDate: String
+  status: String
+  note: String
+  menuItems: MenuItemRelateToManyForUpdateInput
+  orders: RestaurantOrderRelateToManyForUpdateInput
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input WeeklyMenuUpdateArgs {
+  where: WeeklyMenuWhereUniqueInput!
+  data: WeeklyMenuUpdateInput!
+}
+
+input WeeklyMenuCreateInput {
+  title: String
+  cookDate: String
+  status: String
+  note: String
+  menuItems: MenuItemRelateToManyForCreateInput
+  orders: RestaurantOrderRelateToManyForCreateInput
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+type CookEpisode {
+  id: ID!
+  title: String
+  season: Int
+  episodeNumber: Int
+  summary: String
+  steps: String
+  ingredients: String
+  videoPath: String
+  videoUrl: String
+  thumbnailPath: String
+  durationSeconds: Int
+  status: String
+  publishedAt: DateTime
+  weeklyMenu: WeeklyMenu
+  menuItems(where: MenuItemWhereInput! = {}, orderBy: [MenuItemOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: MenuItemWhereUniqueInput): [MenuItem!]
+  menuItemsCount(where: MenuItemWhereInput! = {}): Int
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input CookEpisodeWhereUniqueInput {
+  id: ID
+}
+
+input CookEpisodeWhereInput {
+  AND: [CookEpisodeWhereInput!]
+  OR: [CookEpisodeWhereInput!]
+  NOT: [CookEpisodeWhereInput!]
+  id: IDFilter
+  title: StringFilter
+  season: IntFilter
+  episodeNumber: IntFilter
+  summary: StringFilter
+  steps: StringFilter
+  ingredients: StringFilter
+  videoPath: StringFilter
+  videoUrl: StringFilter
+  thumbnailPath: StringFilter
+  durationSeconds: IntNullableFilter
+  status: StringFilter
+  publishedAt: DateTimeNullableFilter
+  weeklyMenu: WeeklyMenuWhereInput
+  menuItems: MenuItemManyRelationFilter
+  createdAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+}
+
+input CookEpisodeOrderByInput {
+  id: OrderDirection
+  title: OrderDirection
+  season: OrderDirection
+  episodeNumber: OrderDirection
+  summary: OrderDirection
+  steps: OrderDirection
+  ingredients: OrderDirection
+  videoPath: OrderDirection
+  videoUrl: OrderDirection
+  thumbnailPath: OrderDirection
+  durationSeconds: OrderDirection
+  status: OrderDirection
+  publishedAt: OrderDirection
+  createdAt: OrderDirection
+  updatedAt: OrderDirection
+}
+
+input CookEpisodeUpdateInput {
+  title: String
+  season: Int
+  episodeNumber: Int
+  summary: String
+  steps: String
+  ingredients: String
+  videoPath: String
+  videoUrl: String
+  thumbnailPath: String
+  durationSeconds: Int
+  status: String
+  publishedAt: DateTime
+  weeklyMenu: WeeklyMenuRelateToOneForUpdateInput
+  menuItems: MenuItemRelateToManyForUpdateInput
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input CookEpisodeUpdateArgs {
+  where: CookEpisodeWhereUniqueInput!
+  data: CookEpisodeUpdateInput!
+}
+
+input CookEpisodeCreateInput {
+  title: String
+  season: Int
+  episodeNumber: Int
+  summary: String
+  steps: String
+  ingredients: String
+  videoPath: String
+  videoUrl: String
+  thumbnailPath: String
+  durationSeconds: Int
+  status: String
+  publishedAt: DateTime
+  weeklyMenu: WeeklyMenuRelateToOneForCreateInput
+  menuItems: MenuItemRelateToManyForCreateInput
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
 """
 The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf).
 """
@@ -5794,6 +5989,18 @@ type Mutation {
   updateManagerApprovals(data: [ManagerApprovalUpdateArgs!]!): [ManagerApproval]
   deleteManagerApproval(where: ManagerApprovalWhereUniqueInput!): ManagerApproval
   deleteManagerApprovals(where: [ManagerApprovalWhereUniqueInput!]!): [ManagerApproval]
+  createWeeklyMenu(data: WeeklyMenuCreateInput!): WeeklyMenu
+  createWeeklyMenus(data: [WeeklyMenuCreateInput!]!): [WeeklyMenu]
+  updateWeeklyMenu(where: WeeklyMenuWhereUniqueInput!, data: WeeklyMenuUpdateInput!): WeeklyMenu
+  updateWeeklyMenus(data: [WeeklyMenuUpdateArgs!]!): [WeeklyMenu]
+  deleteWeeklyMenu(where: WeeklyMenuWhereUniqueInput!): WeeklyMenu
+  deleteWeeklyMenus(where: [WeeklyMenuWhereUniqueInput!]!): [WeeklyMenu]
+  createCookEpisode(data: CookEpisodeCreateInput!): CookEpisode
+  createCookEpisodes(data: [CookEpisodeCreateInput!]!): [CookEpisode]
+  updateCookEpisode(where: CookEpisodeWhereUniqueInput!, data: CookEpisodeUpdateInput!): CookEpisode
+  updateCookEpisodes(data: [CookEpisodeUpdateArgs!]!): [CookEpisode]
+  deleteCookEpisode(where: CookEpisodeWhereUniqueInput!): CookEpisode
+  deleteCookEpisodes(where: [CookEpisodeWhereUniqueInput!]!): [CookEpisode]
   endSession: Boolean!
   authenticateUserWithPassword(email: String!, password: String!): UserAuthenticationWithPasswordResult
   createInitialUser(data: CreateInitialUserInput!): UserAuthenticationWithPasswordSuccess!
@@ -6064,6 +6271,12 @@ type Query {
   managerApproval(where: ManagerApprovalWhereUniqueInput!): ManagerApproval
   managerApprovals(where: ManagerApprovalWhereInput! = {}, orderBy: [ManagerApprovalOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: ManagerApprovalWhereUniqueInput): [ManagerApproval!]
   managerApprovalsCount(where: ManagerApprovalWhereInput! = {}): Int
+  weeklyMenu(where: WeeklyMenuWhereUniqueInput!): WeeklyMenu
+  weeklyMenus(where: WeeklyMenuWhereInput! = {}, orderBy: [WeeklyMenuOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: WeeklyMenuWhereUniqueInput): [WeeklyMenu!]
+  weeklyMenusCount(where: WeeklyMenuWhereInput! = {}): Int
+  cookEpisode(where: CookEpisodeWhereUniqueInput!): CookEpisode
+  cookEpisodes(where: CookEpisodeWhereInput! = {}, orderBy: [CookEpisodeOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: CookEpisodeWhereUniqueInput): [CookEpisode!]
+  cookEpisodesCount(where: CookEpisodeWhereInput! = {}): Int
   keystone: KeystoneMeta!
   authenticatedItem: AuthenticatedItem
   validateUserPasswordResetToken(email: String!, token: String!): ValidateUserPasswordResetTokenResult

@@ -1,5 +1,6 @@
 import { shopperError } from "./shopperError";
 import { assertOrderingAvailable } from "../../lib/restaurant-hours";
+import { assertWeeklyOrderable } from "./weeklyMenu";
 import { leadForOrderType, orderAheadSlots } from "../../lib/order-ahead";
 import type { Context } from ".keystone/types";
 
@@ -96,7 +97,7 @@ export async function validateCartItemInput(
     modifierIds?: string[] | null;
     specialInstructions?: string | null;
   },
-  ordering: { at?: Date | string | null; allowLater?: boolean; orderType?: string | null } = {}
+  ordering: { at?: Date | string | null; allowLater?: boolean; orderType?: string | null; weekly?: "basket" | "pay" } = {}
 ): Promise<ValidatedCartItem> {
   if (!input.menuItemId) throw shopperError("Menu item is required", "MENU_ITEM_REQUIRED");
 
@@ -126,6 +127,10 @@ export async function validateCartItemInput(
 
   if (!menuItem) throw shopperError("Menu item not found", "MENU_ITEM_NOT_FOUND");
   if (!menuItem.available) throw shopperError(`${menuItem.name || "Selected item"} is unavailable`, "ITEM_UNAVAILABLE");
+  if (ordering.weekly) {
+    // Online orders follow the weekly rhythm (pay Monday–Friday, cooked Saturday) instead of opening hours.
+    await assertWeeklyOrderable(context, menuItem as any, ordering.weekly);
+  } else {
   const settings = await context.sudo().query.StoreSettings.findOne({ where: { id: "1" }, query: "name timezone hours estimatedPickup estimatedDelivery" });
   const hasLaterSlot = settings?.hours
     ? orderAheadSlots(settings.hours, settings.timezone, leadForOrderType(settings, ordering.orderType)).length > 0
@@ -135,6 +140,7 @@ export async function validateCartItemInput(
     allowLater: ordering.allowLater,
     hasLaterSlot,
   });
+  }
 
   const quantity = normalizeCartQuantity(input.quantity);
   const specialInstructions = normalizeSpecialInstructions(input.specialInstructions);

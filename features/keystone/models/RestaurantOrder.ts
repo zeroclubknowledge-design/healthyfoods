@@ -218,6 +218,7 @@ export const RestaurantOrder = list({
     payments: relationship({ ref: "Payment.order", many: true }),
     discounts: relationship({ ref: "Discount.orders", many: true }),
     giftCards: relationship({ ref: "GiftCard.order", many: true }),
+    weeklyMenu: relationship({ ref: "WeeklyMenu.orders" }),
     ...trackingFields,
   },
 });

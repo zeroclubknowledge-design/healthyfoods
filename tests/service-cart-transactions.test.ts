@@ -6,6 +6,7 @@ import removeCartItem from "../features/keystone/mutations/removeCartItem";
 import updateActiveCart from "../features/keystone/mutations/updateActiveCart";
 import { claimCheckoutSession } from "../features/keystone/utils/checkoutReservation";
 import { cartMutationTransaction } from "../features/keystone/utils/cartMutationTransaction";
+import { nextSaturday } from "../features/lib/weekly-menu";
 
 function harness() {
   let version = 0, reads = 0, attempts = 0;
@@ -47,6 +48,8 @@ function harness() {
         query: { Cart: { findOne: readCart }, CartItem: { findOne: item, createOne: async ({ data }: any) => { write(); draft.items.push({ id: "added", menuItemId: data.menuItem.connect.id, quantity: data.quantity, modifiers: [] }); return { id: "added" }; } },
           MenuItem: { findOne: async () => ({ id: "menu", name: "Meal", price: 100, available: true, modifiers: [], mealPeriods: ["all_day"] }) },
           StoreSettings: { findOne: async () => ({ timezone: "UTC", hours, pickupEnabled: true }) },
+          // Online orders need the meal on a published Saturday menu; next week's is always open or upcoming.
+          WeeklyMenu: { findMany: async () => [{ id: "week", cookDate: nextSaturday(new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10)), status: "published", menuItems: [{ id: "menu" }] }] },
         },
         db: { Cart: { findOne: readCart, updateOne: async ({ data }: any) => { write(); Object.assign(draft, data); return draft; } },
           CartItem: {

@@ -374,8 +374,10 @@ const Delivery = ({
   const billingSummary = billingSameAsDelivery ? addressInfo : billingAddressInfo
 
   const [pickerValid, setTimeValid] = useState(true)
+  // Healthy Foods: every order is for this week's Saturday cook, and can only be placed Monday–Friday.
+  const week = storeInfo.weeklyMenu as null | { phase: string; cookDayLabel: string; statusText: string }
   // Checked here too, so a collapsed step is never "done" with ASAP while the kitchen is closed.
-  const timeValid = pickerValid && orderTimeIsValid(cart, storeInfo)
+  const timeValid = week !== undefined ? week?.phase === "open" : pickerValid && orderTimeIsValid(cart, storeInfo)
   const isComplete =
     timeValid &&
     (orderType === "pickup" ||
@@ -383,7 +385,9 @@ const Delivery = ({
         deliveryEligibility.eligible &&
         !deliveryMinimumNotMet &&
         (billingSameAsDelivery || hasRequiredBillingFields)))
-  const scheduledLabel = cart?.scheduledFor
+  const scheduledLabel = week
+    ? week.cookDayLabel
+    : cart?.scheduledFor
     ? formatScheduled(cart.scheduledFor, storeInfo.timezone, storeInfo.locale || "en-US")
     : null
 
@@ -737,7 +741,7 @@ const Delivery = ({
                 <div>
                   <h3 className="mb-1 text-sm font-semibold">Pickup Location</h3>
                   <p className="text-sm text-muted-foreground">{storeInfo.address}</p>
-                  {storeInfo.estimatedPickup ? (
+                  {storeInfo.estimatedPickup && !week ? (
                     <p className="mt-1 text-sm font-medium text-foreground">
                       Estimated ready in {storeInfo.estimatedPickup}
                     </p>
@@ -747,7 +751,21 @@ const Delivery = ({
             </div>
           )}
 
-          <OrderTime cart={cart} storeSettings={storeInfo} onValidityChange={setTimeValid} />
+          {week !== undefined ? (
+            <section className="rounded-lg border p-4" data-testid="cook-day">
+              <h3 className="text-sm font-semibold">{orderType === "delivery" ? "Delivery day" : "Pickup day"}</h3>
+              {week ? (
+                <>
+                  <p className="mt-1 text-base font-semibold text-foreground">{week.cookDayLabel}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{week.statusText}</p>
+                </>
+              ) : (
+                <p className="mt-1 text-sm text-muted-foreground">This week&rsquo;s menu isn&rsquo;t published yet, so orders can&rsquo;t be placed.</p>
+              )}
+            </section>
+          ) : (
+            <OrderTime cart={cart} storeSettings={storeInfo} onValidityChange={setTimeValid} />
+          )}
 
           {error ? (
             <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm leading-5 text-destructive">
@@ -803,7 +821,7 @@ const Delivery = ({
                 Pickup Location
               </p>
               <p className="text-sm text-foreground">{storeInfo.address}</p>
-              {!scheduledLabel && storeInfo.estimatedPickup ? (
+              {!scheduledLabel && !week && storeInfo.estimatedPickup ? (
                 <p className="text-sm font-medium text-foreground">
                   Estimated ready in {storeInfo.estimatedPickup}
                 </p>
@@ -812,7 +830,7 @@ const Delivery = ({
           )}
           <div>
             <p className="mb-1 text-[0.95rem] font-semibold text-ink-soft">
-              {orderType === "delivery" ? "Delivery time" : "Pickup time"}
+              {week !== undefined ? (orderType === "delivery" ? "Delivery day" : "Pickup day") : orderType === "delivery" ? "Delivery time" : "Pickup time"}
             </p>
             <p className="text-sm text-foreground" data-testid="order-time-summary">
               {scheduledLabel || "As soon as possible"}
