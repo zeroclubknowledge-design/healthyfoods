@@ -44,3 +44,12 @@ test("Vercel uses the Supabase transaction pooler", async () => {
   const local = "postgresql://postgres:postgres@localhost:5432/healthyfoods"
   assert.equal(runtimeDatabaseUrl(local, true), local)
 })
+
+test("profile photos must be ones the app stored", async () => {
+  const { isOwnPhoto } = await import("../lib/storage")
+  const id = "2026-12-12-8874134c-4509-4996-867e-90ff291776d9"
+  assert.equal(isOwnPhoto(`/api/media/avatars/${id}.jpg`, "avatars"), true)
+  assert.equal(isOwnPhoto(`/api/media/meals/${id}.jpg`, "avatars"), false)
+  assert.equal(isOwnPhoto("https://example.com/me.jpg", "avatars"), false)
+  assert.equal(isOwnPhoto("/api/media/avatars/../secret.jpg", "avatars"), false)
+})

@@ -55,3 +55,11 @@ export async function savePhoto(bytes: Uint8Array, contentType: string, folder: 
   await writeFile(full, bytes)
   return `/api/media/${name}`
 }
+
+/** True only for a photo this app saved in `folder` (so customers can't point their profile at any address). */
+export function isOwnPhoto(url: string, folder: string) {
+  const name = `${folder}/\\d{4}-\\d{2}-\\d{2}-[0-9a-f-]{36}\\.(jpg|png|webp)`
+  if (new RegExp(`^/api/media/${name}$`).test(url)) return true
+  const s = supabase()
+  return Boolean(s && url.startsWith(`${s.url}/storage/v1/object/public/${BUCKET}/`) && new RegExp(`/${BUCKET}/${name}$`).test(url))
+}

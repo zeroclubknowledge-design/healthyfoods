@@ -6,6 +6,7 @@ import { hashPassword, requireAdmin, verifyPassword } from "./auth"
 import { sql } from "./db"
 import { slugify } from "./markdown"
 import { parseMoney } from "./money"
+import { notifyBooking, safeLink, type BookingEvent } from "./notifications"
 import { getSettings } from "./settings"
 import { isSaturday } from "./week"
 import { youtubeId } from "./youtube"
@@ -82,8 +83,17 @@ export async function updateBooking(f: FormData) {
   const id = Number(f.get("id"))
   const pay = str(f, "payment_status")
   const status = str(f, "status")
-  if (pay === "paid" || pay === "unpaid") await sql`UPDATE bookings SET payment_status = ${pay} WHERE id = ${id}`
-  if (["new", "confirmed", "ready", "delivered", "cancelled"].includes(status)) await sql`UPDATE bookings SET status = ${status} WHERE id = ${id}`
+  const [before] = await sql<{ payment_status: string; status: string }[]>`SELECT payment_status, status FROM bookings WHERE id = ${id}`
+  if (!before) return
+  const { locale } = await getSettings()
+  if ((pay === "paid" || pay === "unpaid") && pay !== before.payment_status) {
+    await sql`UPDATE bookings SET payment_status = ${pay} WHERE id = ${id}`
+    if (pay === "paid") await notifyBooking(sql, id, "paid", locale)
+  }
+  if (["new", "confirmed", "ready", "delivered", "cancelled"].includes(status) && status !== before.status) {
+    await sql`UPDATE bookings SET status = ${status} WHERE id = ${id}`
+    if (status !== "new") await notifyBooking(sql, id, status as BookingEvent, locale)
+  }
   revalidatePath("/admin", "layout")
 }
 
@@ -169,4 +179,24 @@ export async function changePassword(_p: FormState, f: FormData): Promise<FormSt
   if (next !== String(f.get("confirm") ?? "")) return { error: "The two new passwords don’t match." }
   await sql`UPDATE admins SET password_hash = ${await hashPassword(next)} WHERE id = ${admin.id}`
   return { ok: "Password changed." }
+}
+
+/* Notifications: a message from the admin to every customer with an account. */
+export async function sendNotice(_p: FormState, f: FormData): Promise<FormState> {
+  await requireAdmin()
+  const title = str(f, "title", 120)
+  const body = str(f, "body", 1000)
+  const rawLink = str(f, "link", 500)
+  const link = safeLink(rawLink)
+  if (!title) return { error: "Give the notification a short title." }
+  if (rawLink && !link) return { error: "The link must start with / (a page in the app) or https://." }
+  await sql`INSERT INTO notifications (customer_id, kind, title, body, link) VALUES (NULL, 'message', ${title}, ${body}, ${link})`
+  revalidatePath("/admin/notifications")
+  redirect("/admin/notifications?sent=1")
+}
+
+export async function deleteNotice(f: FormData) {
+  await requireAdmin()
+  await sql`DELETE FROM notifications WHERE id = ${Number(f.get("id"))} AND customer_id IS NULL`
+  revalidatePath("/admin/notifications")
 }

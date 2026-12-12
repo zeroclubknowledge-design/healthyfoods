@@ -13,6 +13,7 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
   { href: "/admin/meals", label: "Meals", icon: "Plate" },
   { href: "/admin/blog", label: "Blog", icon: "Pen" },
   { href: "/admin/videos", label: "Videos", icon: "Video" },
+  { href: "/admin/notifications", label: "Notifications", icon: "Bell" },
   { href: "/admin/settings", label: "Settings", icon: "Settings" },
 ]
 const isOn = (path: string, href: string) => (href === "/admin" ? path === "/admin" : path.startsWith(href))

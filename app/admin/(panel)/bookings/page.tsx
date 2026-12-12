@@ -83,11 +83,17 @@ export default async function Bookings({ searchParams }: { searchParams: Promise
                 <ul>{items.filter((i) => i.booking_id === b.id).map((i, n) => <li key={n}>{i.quantity} × {i.meal_name}</li>)}</ul>
                 <div className="muted" style={{ fontSize: ".9rem" }}>{b.fulfilment === "delivery" ? `🛵 ${b.address}` : "🏠 Pickup"}{b.notes && <><br />📝 {b.notes}</>}</div>
                 <div className="row" style={{ fontSize: ".9rem" }}><a className="link" href={`tel:${b.phone.replace(/\s/g, "")}`}>{b.phone}</a>{wa && <a className="link" href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a>}{b.email && <a className="link" href={`mailto:${b.email}`}>Email</a>}<span className="muted">{new Intl.DateTimeFormat(s.locale, { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: s.timezone }).format(b.created_at)}</span></div>
-                <form action={updateBooking} className="bk-actions no-print">
-                  <input type="hidden" name="id" value={b.id} />
-                  <AutoSelect name="payment_status" value={b.payment_status} options={PAY} label={`Payment for ${b.ref}`} />
-                  <AutoSelect name="status" value={b.status} options={STATUS} label={`Status of ${b.ref}`} />
-                </form>
+                {/* One form per choice, so changing one never sends a stale value for the other. */}
+                <div className="bk-actions no-print">
+                  <form action={updateBooking}>
+                    <input type="hidden" name="id" value={b.id} />
+                    <AutoSelect key={`p-${b.payment_status}`} name="payment_status" value={b.payment_status} options={PAY} label={`Payment for ${b.ref}`} />
+                  </form>
+                  <form action={updateBooking}>
+                    <input type="hidden" name="id" value={b.id} />
+                    <AutoSelect key={`s-${b.status}`} name="status" value={b.status} options={STATUS} label={`Status of ${b.ref}`} />
+                  </form>
+                </div>
               </div>
             )
           })}

@@ -18,10 +18,10 @@ export function ActionForm({ action, children, submit = "Save", extra }: { actio
 }
 
 /** Shrinks a photo in the browser (max 1600px, JPEG) so uploads are quick on a phone. */
-async function shrink(file: File): Promise<Blob> {
+export async function shrink(file: File, maxSide = 1600): Promise<Blob> {
   if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) && !/\.(jpe?g|png|webp|heic)$/i.test(file.name)) throw new Error("Please choose a photo (JPG, PNG or WebP).")
   const bitmap = await createImageBitmap(file).catch(() => { throw new Error("This photo format can’t be read. Try a JPG or PNG.") })
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement("canvas")
   canvas.width = Math.round(bitmap.width * scale)
   canvas.height = Math.round(bitmap.height * scale)

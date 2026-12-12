@@ -4,6 +4,7 @@ import { Dock, Header, type WeekStatus } from "@/components/orbit/chrome"
 import { Footer } from "@/components/orbit/footer"
 import { currentCustomer } from "@/lib/customer"
 import { getCurrentWeek } from "@/lib/data"
+import { unreadCount } from "@/lib/notifications"
 import { getSettings } from "@/lib/settings"
 import { formatDay } from "@/lib/week"
 
@@ -18,7 +19,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
   return (
     <CartProvider weekId={week?.id ?? null} canOrder={week?.phase === "open"} currency={s.currency} locale={s.locale}>
       <div className={me ? "orbit-ui o-page o-page-nofoot" : "orbit-ui o-page"}>
-        <Header week={status} user={me?.name ?? null} />
+        <Header week={status} user={me ? { name: me.name, email: me.email, photo: me.photo_url, unread: await unreadCount(me.id) } : null} />
         <main>{children}</main>
         {/* Signed-in customers have the tab bar and their account instead of the footer. */}
         {me ? null : <Footer s={s} />}

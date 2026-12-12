@@ -1,9 +1,11 @@
 "use server"
 
+import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { clearLoginFailures, hashPassword, loginLocked, recordLoginFailure, verifyPassword } from "./auth"
 import { sql } from "./db"
-import { endCustomerSession, startCustomerSession } from "./customer"
+import { currentCustomer, endCustomerSession, startCustomerSession } from "./customer"
+import { isOwnPhoto } from "./storage"
 
 export type AuthState = { error?: string; email?: string; name?: string; phone?: string }
 const str = (form: FormData, key: string) => String(form.get(key) ?? "").trim()
@@ -50,4 +52,21 @@ export async function signUp(_prev: AuthState, form: FormData): Promise<AuthStat
 export async function signOut() {
   await endCustomerSession()
   redirect("/")
+}
+
+export type ProfileState = { error?: string; ok?: string }
+
+/** The customer's own profile: photo, name, phone and delivery address. */
+export async function saveProfile(_prev: ProfileState, form: FormData): Promise<ProfileState> {
+  const me = await currentCustomer()
+  if (!me) return { error: "Please sign in again." }
+  const name = str(form, "name").slice(0, 120)
+  const phone = str(form, "phone").slice(0, 40)
+  const address = str(form, "address").slice(0, 500)
+  const photo = str(form, "photo_url")
+  if (!name) return { error: "Enter your name." }
+  if (photo && photo !== me.photo_url && !isOwnPhoto(photo, "avatars")) return { error: "Please upload your photo again." }
+  await sql`UPDATE customers SET name = ${name}, phone = ${phone}, address = ${address}, photo_url = ${photo} WHERE id = ${me.id}`
+  revalidatePath("/", "layout")
+  return { ok: "Saved." }
 }

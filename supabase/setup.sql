@@ -7,7 +7,7 @@ DO $$
 DECLARE t record;
 BEGIN
   FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public'
-    AND tablename NOT IN ('admins','settings','meals','weeks','week_meals','bookings','booking_items','episodes','posts','customers','schema_migrations') LOOP
+    AND tablename NOT IN ('admins','settings','meals','weeks','week_meals','bookings','booking_items','episodes','posts','customers','notifications','schema_migrations') LOOP
     EXECUTE format('DROP TABLE IF EXISTS public.%I CASCADE', t.tablename);
   END LOOP;
   FOR t IN SELECT typname FROM pg_type ty JOIN pg_namespace n ON n.oid = ty.typnamespace WHERE n.nspname = 'public' AND ty.typtype = 'e' LOOP
@@ -170,4 +170,23 @@ CREATE TABLE IF NOT EXISTS customers (
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS customer_id bigint REFERENCES customers(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS bookings_customer_idx ON bookings (customer_id, created_at DESC);
 ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
-INSERT INTO schema_migrations (name) VALUES ('001_init.sql'), ('002_customers.sql') ON CONFLICT DO NOTHING;
+
+-- Profile photos and notifications (sql/003_notifications.sql)
+-- Profile photos and notifications for customers.
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS photo_url text NOT NULL DEFAULT '';
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS notifications_seen_at timestamptz NOT NULL DEFAULT now();
+
+-- customer_id NULL means a message from the admin to every customer.
+CREATE TABLE IF NOT EXISTS notifications (
+  id          bigserial PRIMARY KEY,
+  customer_id bigint REFERENCES customers(id) ON DELETE CASCADE,
+  booking_id  bigint REFERENCES bookings(id) ON DELETE CASCADE,
+  kind        text NOT NULL DEFAULT 'message',
+  title       text NOT NULL,
+  body        text NOT NULL DEFAULT '',
+  link        text NOT NULL DEFAULT '',
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS notifications_customer_idx ON notifications (customer_id, created_at DESC);
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+INSERT INTO schema_migrations (name) VALUES ('001_init.sql'), ('002_customers.sql'), ('003_notifications.sql') ON CONFLICT DO NOTHING;

@@ -27,7 +27,7 @@ export async function endCustomerSession() {
   ;(await cookies()).delete(COOKIE)
 }
 
-export type Customer = { id: number; name: string; email: string; phone: string; address: string }
+export type Customer = { id: number; name: string; email: string; phone: string; address: string; photo_url: string; notifications_seen_at: string }
 
 /** The signed-in customer, or null. */
 export const currentCustomer = cache(async (): Promise<Customer | null> => {
@@ -38,6 +38,6 @@ export const currentCustomer = cache(async (): Promise<Customer | null> => {
   const expected = sign(`${id}.${expires}`)
   if (mac.length !== expected.length || !timingSafeEqual(Buffer.from(mac), Buffer.from(expected))) return null
   if (Number(expires) < Date.now() / 1000) return null
-  const rows = await sql<Customer[]>`SELECT id, name, email, phone, address FROM customers WHERE id = ${Number(id)}`
+  const rows = await sql<Customer[]>`SELECT id, name, email, phone, address, photo_url, notifications_seen_at FROM customers WHERE id = ${Number(id)}`
   return rows[0] ?? null
 })

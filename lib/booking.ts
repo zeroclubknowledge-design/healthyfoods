@@ -3,6 +3,7 @@
 import { randomInt } from "node:crypto"
 import { redirect } from "next/navigation"
 import { currentCustomer } from "./customer"
+import { notifyBooking } from "./notifications"
 import { sql } from "./db"
 import { getCurrentWeek } from "./data"
 import { getSettings } from "./settings"
@@ -56,6 +57,7 @@ export async function placeBooking(_prev: BookingState, form: FormData): Promise
       await tx`INSERT INTO booking_items (booking_id, meal_id, meal_name, unit_price, quantity) VALUES (${b.id}, ${i.meal.id}, ${i.meal.name}, ${i.meal.price}, ${i.qty})`
     }
     // Remember the latest phone and address on the account for next time.
+    if (customer) await notifyBooking(tx as unknown as typeof sql, b.id, "received", s.locale)
     if (customer) await tx`UPDATE customers SET phone = ${fields.phone}, address = CASE WHEN ${fulfilment} = 'delivery' THEN ${fields.address} ELSE address END WHERE id = ${customer.id}`
   })
   redirect(`/order/${ref}?new=1`)

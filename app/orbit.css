@@ -696,3 +696,33 @@
 /* Headings in the logo's typeface (Lexend); everything else in Montserrat. */
 :is(.orbit-ui, .adm) :is(h1, h2, h3, .o-split, .o-thin, .o-heavy, .dsh-h, .dsh-t1, .dsh-t2, .dsh-name, .o-card-name, .o-auth-title, .o-week-day, .o-how strong, .o-cat strong, .o-post strong, .o-price, .dsh-total),
 .pd-h, .pd-amt { font-family: var(--font-head), ui-sans-serif, system-ui, sans-serif; }
+
+/* Signed in: notification bell and profile photo in the header */
+.o-avatar { display: block; flex: none; border-radius: 50%; object-fit: cover; background: var(--o-mint); }
+.o-avatar-none { display: grid; place-items: center; background: var(--o-green-deep); color: #fff; font-family: var(--font-head), sans-serif; font-weight: 700; letter-spacing: .02em; }
+.o-me-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.o-me-btn .o-avatar { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px color-mix(in oklab, var(--o-green) 55%, transparent); transition: transform 160ms var(--o-ease); }
+.o-me-btn:hover .o-avatar { transform: scale(1.05); }
+.o-bell { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; color: var(--o-ink); }
+.o-bell:hover { background: color-mix(in oklab, #fff 70%, transparent); }
+.o-bell .o-badge { top: 4px; right: 2px; background: var(--o-red); }
+.o-me { display: flex; align-items: center; gap: 14px; min-width: 0; color: var(--o-ink); text-decoration: none; }
+.o-me span { display: grid; min-width: 0; }
+.o-me strong { font-family: var(--font-head), sans-serif; font-size: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.o-me small { color: var(--o-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Notifications */
+.o-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.o-note { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 1rem 1.1rem; background: #fff; color: inherit; text-decoration: none; }
+.o-note > svg { color: var(--o-green-deep); margin-top: 2px; }
+.o-notes li[data-kind="cancelled"] .o-note > svg { color: var(--o-red); }
+.o-notes li[data-kind="message"] .o-note > svg { color: var(--o-red); }
+.o-note strong { display: block; font-size: 1.05rem; }
+.o-note p { margin: 3px 0 4px; color: var(--o-ink-soft); line-height: 1.5; }
+.o-note small { color: var(--o-ink-soft); font-size: .82rem; }
+.o-notes li[data-unread] .o-note { box-shadow: var(--o-shadow), inset 3px 0 0 var(--o-green); }
+.o-note-dot { width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: var(--o-red); }
+
+/* Profile */
+.o-profile { display: grid; gap: .95rem; padding: clamp(1.1rem, 4vw, 1.75rem); background: #fff; max-width: 34rem; }
+.o-profile-photo { display: flex; align-items: center; gap: 18px; }
