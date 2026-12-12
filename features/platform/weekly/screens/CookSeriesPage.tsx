@@ -1,9 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { gql, request } from 'graphql-request'
-import { Check, ExternalLink, Film, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { Check, ExternalLink, Film, Plus, RefreshCw, Trash2, Youtube } from 'lucide-react'
 import { PageBreadcrumbs } from '@/features/dashboard/components/PageBreadcrumbs'
 import { confirmAction } from '@/features/dashboard/components/ConfirmDialog'
 import { Button } from '@/components/ui/button'
@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
-import { episodeSource, formatDuration, mediaUrl, youtubeThumb } from '@/features/lib/episode-media'
+import { episodeSource, formatDuration, isPlayableLink, mediaUrl, youtubeThumb } from '@/features/lib/episode-media'
 import { formatCookDay } from '@/features/lib/weekly-menu'
 
 type EpisodeRow = {
@@ -52,52 +52,11 @@ function errorText(error: any) {
   return error?.response?.errors?.[0]?.message || error?.message || 'Something went wrong'
 }
 
-/** Streams a file to /api/media/upload with progress. Resolves to the stored path. */
-function uploadFile(file: Blob, name: string, kind: 'video' | 'image', onProgress?: (fraction: number) => void) {
-  return new Promise<string>((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open('POST', `/api/media/upload?kind=${kind}&name=${encodeURIComponent(name)}`)
-    xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream')
-    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total) }
-    xhr.onload = () => {
-      let body: any = {}
-      try { body = JSON.parse(xhr.responseText) } catch {}
-      if (xhr.status >= 200 && xhr.status < 300 && body.path) resolve(body.path)
-      else reject(new Error(body.error || 'Upload failed'))
-    }
-    xhr.onerror = () => reject(new Error('Upload failed. Check your connection and try again.'))
-    xhr.send(file)
-  })
-}
-
-/** Reads the video's length and grabs a frame a few seconds in to use as its thumbnail. */
-function inspectVideo(file: File): Promise<{ duration: number; frame: Blob | null }> {
-  return new Promise((resolve) => {
-    const url = URL.createObjectURL(file)
-    const video = document.createElement('video')
-    video.preload = 'metadata'
-    video.muted = true
-    video.playsInline = true
-    video.src = url
-    const done = (result: { duration: number; frame: Blob | null }) => { URL.revokeObjectURL(url); resolve(result) }
-    video.onerror = () => done({ duration: 0, frame: null })
-    video.onloadedmetadata = () => {
-      const duration = Number.isFinite(video.duration) ? video.duration : 0
-      video.currentTime = Math.min(5, duration / 3 || 0)
-      video.onseeked = () => {
-        try {
-          const canvas = document.createElement('canvas')
-          const scale = Math.min(1, 1280 / (video.videoWidth || 1280))
-          canvas.width = Math.round((video.videoWidth || 1280) * scale)
-          canvas.height = Math.round((video.videoHeight || 720) * scale)
-          canvas.getContext('2d')!.drawImage(video, 0, 0, canvas.width, canvas.height)
-          canvas.toBlob((blob) => done({ duration, frame: blob }), 'image/jpeg', 0.85)
-        } catch {
-          done({ duration, frame: null })
-        }
-      }
-    }
-  })
+/** "12:30" or "1:02:05" → seconds; blank or unreadable → null. */
+function parseLength(text: string) {
+  const parts = text.trim().split(':').map((p) => Number(p))
+  if (!text.trim() || parts.some((n) => !Number.isFinite(n) || n < 0)) return null
+  return parts.reduce((total, n) => total * 60 + n, 0) || null
 }
 
 export function CookSeriesPage() {
@@ -107,11 +66,8 @@ export function CookSeriesPage() {
   const [locale, setLocale] = useState('en-US')
   const [draft, setDraft] = useState<Draft | null>(null)
   const [saving, setSaving] = useState(false)
-  const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const videoInput = useRef<HTMLInputElement>(null)
-  const thumbInput = useRef<HTMLInputElement>(null)
 
   const toDraft = (e: EpisodeRow): Draft => ({ ...e, weeklyMenuId: e.weeklyMenu?.id || '', itemIds: e.menuItems.map((m) => m.id) })
 
@@ -139,43 +95,13 @@ export function CookSeriesPage() {
 
   useEffect(() => { load() }, [load])
 
-  const pickVideo = async (file: File | undefined) => {
-    if (!file || !draft) return
-    setError(null)
-    setProgress(0)
-    try {
-      const { duration, frame } = await inspectVideo(file)
-      const path = await uploadFile(file, file.name, 'video', setProgress)
-      let thumbnailPath = draft.thumbnailPath
-      if (!thumbnailPath && frame) thumbnailPath = await uploadFile(frame, 'thumb.jpg', 'image').catch(() => null)
-      setDraft((d) => d && ({ ...d, videoPath: path, videoUrl: '', durationSeconds: Math.round(duration) || d.durationSeconds, thumbnailPath, title: d.title || file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ') }))
-      setNotice('Video uploaded. Add the steps, then publish.')
-      setTimeout(() => setNotice(null), 3500)
-    } catch (e) {
-      setError(errorText(e))
-    } finally {
-      setProgress(null)
-      if (videoInput.current) videoInput.current.value = ''
-    }
-  }
-
-  const pickThumb = async (file: File | undefined) => {
-    if (!file) return
-    try {
-      const path = await uploadFile(file, file.name, 'image')
-      setDraft((d) => d && ({ ...d, thumbnailPath: path }))
-    } catch (e) {
-      setError(errorText(e))
-    } finally {
-      if (thumbInput.current) thumbInput.current.value = ''
-    }
-  }
-
   const save = async (status?: string) => {
     if (!draft) return
     if (!draft.title.trim()) return setError('Give the episode a title.')
     const nextStatus = status || draft.status
-    if (nextStatus === 'published' && !draft.videoPath && !episodeSource({ videoUrl: draft.videoUrl })) return setError('Upload a video or paste a YouTube/Vimeo link before publishing.')
+    const link = (draft.videoUrl || '').trim()
+    if (link && !isPlayableLink(link)) return setError('That link isn’t a YouTube video. Copy it from the Share button on YouTube.')
+    if (nextStatus === 'published' && !link && !draft.videoPath) return setError('Paste the YouTube link before publishing.')
     setSaving(true)
     setError(null)
     const data: any = {
@@ -185,9 +111,10 @@ export function CookSeriesPage() {
       summary: draft.summary || '',
       steps: draft.steps || '',
       ingredients: draft.ingredients || '',
-      videoPath: draft.videoPath || '',
-      videoUrl: (draft.videoUrl || '').trim(),
-      thumbnailPath: draft.thumbnailPath || '',
+      // A YouTube link replaces any older uploaded file; the thumbnail then comes from YouTube.
+      videoPath: link ? '' : draft.videoPath || '',
+      videoUrl: link,
+      thumbnailPath: link ? '' : draft.thumbnailPath || '',
       durationSeconds: draft.durationSeconds || null,
       status: nextStatus,
       publishedAt: nextStatus === 'published' ? draft.publishedAt || new Date().toISOString() : draft.publishedAt,
@@ -234,7 +161,8 @@ export function CookSeriesPage() {
     }
   }
 
-  const preview = useMemo(() => (draft ? episodeSource(draft) : null), [draft])
+  const preview = useMemo(() => (draft ? episodeSource(draft.videoUrl?.trim() ? { videoUrl: draft.videoUrl } : draft) : null), [draft])
+  const linkProblem = Boolean(draft?.videoUrl?.trim()) && !isPlayableLink(draft?.videoUrl)
   const thumb = draft ? mediaUrl(draft.thumbnailPath) || youtubeThumb(draft.videoUrl) : null
 
   return (
@@ -244,7 +172,7 @@ export function CookSeriesPage() {
         <div className="px-4 md:px-6 py-4 border-b border-border flex items-start justify-between gap-4 flex-wrap">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Healthy Foods TV</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Upload your weekly cooking videos and explain each step. Published episodes appear on the <Link className="underline" href="/watch" target="_blank">Watch page</Link>.</p>
+            <p className="text-sm text-muted-foreground mt-0.5">Post your weekly cooking video from YouTube and explain each step. It plays right on the site. Published episodes appear on the <Link className="underline" href="/watch" target="_blank">Watch page</Link>.</p>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => load(draft?.id)}><RefreshCw size={13} className="mr-1.5" /> Refresh</Button>
@@ -332,45 +260,40 @@ export function CookSeriesPage() {
               </div>
 
               <div className="space-y-4">
-                <div className="relative aspect-video overflow-hidden rounded-lg bg-zinc-900 text-zinc-300">
-                  {preview?.kind === 'file' ? (
-                    <video key={preview.src} src={preview.src} poster={thumb || undefined} controls className="absolute inset-0 size-full object-contain" />
-                  ) : preview?.kind === 'embed' ? (
-                    <iframe key={preview.src} src={preview.src} className="absolute inset-0 size-full" allowFullScreen title="Preview" />
-                  ) : (
-                    <div className="absolute inset-0 grid place-items-center text-sm"><span className="flex items-center gap-2"><Film size={16} /> No video yet</span></div>
-                  )}
-                  {progress !== null ? (
-                    <div className="absolute inset-x-0 bottom-0 bg-black/70 p-3 text-xs text-white">
-                      Uploading… {Math.round(progress * 100)}%
-                      <div className="mt-1.5 h-1.5 rounded bg-white/20"><div className="h-full rounded bg-emerald-500" style={{ width: `${Math.round(progress * 100)}%` }} /></div>
-                    </div>
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <input ref={videoInput} type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.m4v,.webm,.mov" className="hidden" onChange={(e) => pickVideo(e.target.files?.[0])} />
-                  <Button type="button" onClick={() => videoInput.current?.click()} disabled={progress !== null}><Upload size={14} className="mr-1.5" /> {draft.videoPath ? 'Replace video' : 'Upload video'}</Button>
-                  <input ref={thumbInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => pickThumb(e.target.files?.[0])} />
-                  <Button type="button" variant="outline" onClick={() => thumbInput.current?.click()}>Change thumbnail</Button>
-                  {draft.durationSeconds ? <span className="text-xs text-muted-foreground">{formatDuration(draft.durationSeconds)}</span> : null}
-                </div>
                 <div>
-                  <Label htmlFor="ep-url">Or a YouTube / Vimeo link</Label>
-                  <Input id="ep-url" className="mt-1.5" placeholder="https://youtu.be/…" value={draft.videoUrl || ''} onChange={(e) => setDraft({ ...draft, videoUrl: e.target.value, videoPath: e.target.value ? null : draft.videoPath })} />
-                  <p className="mt-1 text-xs text-muted-foreground">MP4, WebM or MOV uploads up to 4 GB. A link replaces an uploaded video.</p>
+                  <Label htmlFor="ep-url" className="flex items-center gap-1.5"><Youtube size={15} className="text-red-600" /> YouTube link</Label>
+                  <Input id="ep-url" className="mt-1.5" inputMode="url" placeholder="https://youtu.be/…" value={draft.videoUrl || ''} onChange={(e) => setDraft({ ...draft, videoUrl: e.target.value })} />
+                  {linkProblem ? (
+                    <p className="mt-1 text-xs text-rose-600">That doesn&rsquo;t look like a YouTube video link.</p>
+                  ) : (
+                    <p className="mt-1 text-xs text-muted-foreground">On YouTube, press <b>Share</b> and copy the link. Viewers watch it here on Healthy Foods. Set the video to Public or Unlisted.</p>
+                  )}
+                </div>
+                <div className="relative aspect-video overflow-hidden rounded-lg bg-zinc-900 text-zinc-300">
+                  {preview?.kind === 'embed' ? (
+                    <iframe key={preview.src} src={preview.src} className="absolute inset-0 size-full" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen title="Preview" />
+                  ) : preview?.kind === 'file' ? (
+                    <video key={preview.src} src={preview.src} poster={thumb || undefined} controls className="absolute inset-0 size-full object-contain" />
+                  ) : (
+                    <div className="absolute inset-0 grid place-items-center text-sm"><span className="flex items-center gap-2"><Film size={16} /> Paste a link to preview the video</span></div>
+                  )}
+                </div>
+                <div className="max-w-[12rem]">
+                  <Label htmlFor="ep-len">Length <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                  <Input id="ep-len" className="mt-1.5" placeholder="e.g. 12:30" defaultValue={formatDuration(draft.durationSeconds)} key={`len-${draft.id || 'new'}`} onChange={(e) => setDraft({ ...draft, durationSeconds: parseLength(e.target.value) })} />
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 border-t pt-4">
                   {draft.status === 'published' ? (
                     <>
-                      <Button onClick={() => save('published')} disabled={saving || progress !== null}>Save changes</Button>
+                      <Button onClick={() => save('published')} disabled={saving}>Save changes</Button>
                       <Button variant="outline" onClick={() => save('draft')} disabled={saving}>Unpublish</Button>
                       {draft.id ? <Button variant="ghost" asChild><Link href={`/watch/${draft.id}`} target="_blank"><ExternalLink size={14} className="mr-1.5" /> View</Link></Button> : null}
                     </>
                   ) : (
                     <>
-                      <Button onClick={() => save('published')} disabled={saving || progress !== null}>Publish episode</Button>
-                      <Button variant="outline" onClick={() => save('draft')} disabled={saving || progress !== null}>Save draft</Button>
+                      <Button onClick={() => save('published')} disabled={saving}>Publish episode</Button>
+                      <Button variant="outline" onClick={() => save('draft')} disabled={saving}>Save draft</Button>
                     </>
                   )}
                   {draft.id ? <Button variant="ghost" className="ml-auto text-rose-600 hover:text-rose-700" onClick={remove}><Trash2 size={14} className="mr-1.5" /> Delete</Button> : null}

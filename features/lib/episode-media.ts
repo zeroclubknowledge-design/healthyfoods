@@ -10,18 +10,33 @@ export function mediaUrl(path?: string | null) {
   return `/api/media/${path.split("/").map(encodeURIComponent).join("/")}`
 }
 
+/** The 11-character video id from any common YouTube link (watch, youtu.be, shorts, live, embed). */
+function youtubeId(u: URL) {
+  const host = u.hostname.replace(/^(www|m|music)\./, "")
+  let id: string | null | undefined = null
+  if (host === "youtu.be") id = u.pathname.split("/")[1]
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    id = u.searchParams.get("v") || u.pathname.match(/^\/(?:embed|shorts|live|v)\/([\w-]+)/)?.[1]
+  }
+  return id && /^[\w-]{11}$/.test(id) ? id : null
+}
+
+/** True when the link is a YouTube or Vimeo video the site can play. */
+export function isPlayableLink(url?: string | null) {
+  return episodeSource({ videoUrl: url })?.kind === "embed"
+}
+
 export function episodeSource(episode: { videoPath?: string | null; videoUrl?: string | null }): EpisodeSource {
   if (episode.videoPath) return { kind: "file", src: mediaUrl(episode.videoPath)! }
-  const url = String(episode.videoUrl || "").trim()
+  let url = String(episode.videoUrl || "").trim()
   if (!url) return null
+  if (!/^https?:\/\//i.test(url) && /^(www\.|m\.)?(youtu\.be|youtube\.com|vimeo\.com)\//i.test(url)) url = `https://${url}`
   try {
     const u = new URL(url)
     const host = u.hostname.replace(/^www\.|^m\./, "")
-    if (host === "youtu.be") return { kind: "embed", src: `https://www.youtube-nocookie.com/embed/${u.pathname.slice(1)}?rel=0` }
-    if (host === "youtube.com") {
-      const id = u.searchParams.get("v") || u.pathname.match(/\/(?:embed|shorts|live)\/([\w-]+)/)?.[1]
-      if (id) return { kind: "embed", src: `https://www.youtube-nocookie.com/embed/${id}?rel=0` }
-    }
+    const id = youtubeId(u)
+    if (id) return { kind: "embed", src: `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1&modestbranding=1` }
+    if (host === "youtu.be" || host.endsWith("youtube.com")) return null
     if (host === "vimeo.com") {
       const id = u.pathname.match(/\/(\d+)/)?.[1]
       if (id) return { kind: "embed", src: `https://player.vimeo.com/video/${id}` }

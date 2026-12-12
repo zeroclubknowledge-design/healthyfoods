@@ -1,6 +1,6 @@
 import path from "node:path"
 
-/** Where uploaded cooking videos, thumbnails and (without S3) meal photos are kept on disk. */
+/** Where meal photos are kept on disk when S3 is not configured. */
 export function mediaRoot() {
   return path.resolve(process.env.MEDIA_DIR || path.join(process.cwd(), "uploads"))
 }
@@ -24,10 +24,6 @@ export const MEDIA_TYPES: Record<string, string> = {
   ".gif": "image/gif",
 }
 
-export const UPLOAD_KINDS = {
-  video: { folder: "videos", exts: [".mp4", ".m4v", ".webm", ".mov"], maxBytes: 4 * 1024 * 1024 * 1024 },
-  image: { folder: "thumbnails", exts: [".jpg", ".jpeg", ".png", ".webp"], maxBytes: 15 * 1024 * 1024 },
-} as const
 
 /** True when real S3 credentials are configured; otherwise images are stored locally. */
 export function hasS3() {
