@@ -1,6 +1,6 @@
 import { s3ForcePathStyle } from "./lib/s3-storage";
 import path from "node:path";
-import { hasS3, mediaRoot } from "./lib/media-storage";
+import { hasS3, mediaRoot, s3PublicUrl } from "./lib/media-storage";
 import { createAuth } from "@keystone-6/auth";
 import { config } from "@keystone-6/core";
 import "dotenv/config";
@@ -235,8 +235,12 @@ export default withAuth(
             accessKeyId,
             secretAccessKey,
             endpoint,
-            signed: { expiry: 5000 },
             forcePathStyle: s3ForcePathStyle(endpoint),
+            // With a public bucket (e.g. Supabase Storage) photos load straight from S3_PUBLIC_URL;
+            // otherwise each photo gets a short-lived signed link.
+            ...(s3PublicUrl()
+              ? { generateUrl: (url: string) => `${s3PublicUrl()}/${url.split("/").pop()}` }
+              : { signed: { expiry: 5000 } }),
           }
         : {
             kind: "local",

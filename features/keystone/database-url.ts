@@ -29,7 +29,11 @@ export function pooledDatabaseUrl(url: string | undefined, role: PoolRole = 'web
   } catch {
     return url
   }
-  if (parsed.searchParams.has('connection_limit')) return url
+  // Supabase's transaction pooler (port 6543) cannot run prepared statements; Prisma must be told.
+  if (parsed.hostname.endsWith('.pooler.supabase.com') && parsed.port === '6543' && !parsed.searchParams.has('pgbouncer')) {
+    parsed.searchParams.set('pgbouncer', 'true')
+  }
+  if (parsed.searchParams.has('connection_limit')) return parsed.toString()
   const override = Number(process.env[OVERRIDE_ENV[role]])
   parsed.searchParams.set('connection_limit', String(Number.isInteger(override) && override > 0 ? override : POOL_SIZES[role]))
   return parsed.toString()

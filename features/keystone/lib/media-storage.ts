@@ -29,3 +29,11 @@ export const MEDIA_TYPES: Record<string, string> = {
 export function hasS3() {
   return Boolean(process.env.S3_BUCKET_NAME && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY)
 }
+
+/**
+ * Public base address of the photo bucket, without a trailing slash. For Supabase Storage:
+ * https://<project>.supabase.co/storage/v1/object/public/<bucket>
+ */
+export function s3PublicUrl() {
+  return process.env.S3_PUBLIC_URL?.trim().replace(/\/+$/, "") || ""
+}

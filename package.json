@@ -12,7 +12,7 @@
     "test:security": "node --import tsx --test features/keystone/lib/internal-origin.test.ts features/keystone/lib/keystonePrismaErrors.test.ts",
     "test:offline": "node --import tsx --test tests/*.test.ts",
     "migrate:gen": "keystone build --no-ui && tsx features/keystone/view-order/generate-view-order.ts && keystone prisma migrate dev",
-    "migrate": "prisma migrate deploy"
+    "migrate": "node scripts/migrate.mjs"
   },
   "dependencies": {
     "@ai-sdk/mcp": "^1.0.13",
