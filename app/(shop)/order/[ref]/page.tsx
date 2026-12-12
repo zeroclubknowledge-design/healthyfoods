@@ -32,10 +32,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   return (
     <section className="section" style={{ paddingTop: "1rem" }}>
       {isNew && <ClearBasket />}
-      <div className="shell" style={{ maxWidth: 720 }}>
+      <div className="o-shell" style={{ maxWidth: 760 }}>
         <div className="done-hero">
           <span className="tick">✓</span>
-          <h1 className="split sm"><span className="thin">{isNew ? "Booked," : "Order"}</span><span className="heavy">{isNew ? `thank you ${b.customer_name.split(" ")[0]}` : b.ref}</span></h1>
+          <h1 className="o-split o-split-lg"><span className="o-thin">{isNew ? "Booked," : "Order"}</span><span className="o-heavy">{isNew ? `thank you ${b.customer_name.split(" ")[0]}` : b.ref}</span></h1>
           <p className="muted" style={{ margin: 0 }}>Order <strong>{b.ref}</strong> · for {formatDay(b.cook_date, s.locale)}</p>
           <div className="status"><span className={`chip ${tone}`}>{label}</span><span className={`chip ${paid ? "green" : "amber"}`}>{paid ? "Paid ✓" : "Awaiting payment"}</span></div>
         </div>

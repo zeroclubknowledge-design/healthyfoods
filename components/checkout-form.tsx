@@ -6,7 +6,7 @@ import { useFormStatus } from "react-dom"
 import { useCart } from "./cart"
 import { placeBooking, type BookingState } from "@/lib/booking"
 
-type Opts = { deliveryEnabled: boolean; pickupEnabled: boolean; deliveryFee: number; deliveryAreas: string; pickupNote: string; cookDay: string }
+type Opts = { prefill?: { name: string; phone: string; email: string; address: string } | null; deliveryEnabled: boolean; pickupEnabled: boolean; deliveryFee: number; deliveryAreas: string; pickupNote: string; cookDay: string }
 
 function Submit({ total }: { total: string }) {
   const { pending } = useFormStatus()
@@ -16,7 +16,7 @@ function Submit({ total }: { total: string }) {
 export function CheckoutForm(o: Opts) {
   const { lines, subtotal, money, canOrder } = useCart()
   const [state, action] = useActionState<BookingState, FormData>(placeBooking, {})
-  const f = state.fields ?? {}
+  const f: Record<string, string> = state.fields ?? (o.prefill ? { ...o.prefill } : {})
   const [mode, setMode] = useState(f.fulfilment || (o.deliveryEnabled ? "delivery" : "pickup"))
   const fee = mode === "delivery" ? o.deliveryFee : 0
 

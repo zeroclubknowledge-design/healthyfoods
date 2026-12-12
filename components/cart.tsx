@@ -1,27 +1,41 @@
 "use client"
 
-import { usePathname } from "next/navigation"
+import Link from "next/link"
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
+import { createPortal } from "react-dom"
 import { formatMoney } from "@/lib/money"
 
 export type CartLine = { id: number; name: string; price: number; photo: string; qty: number }
 type Ctx = {
-  lines: CartLine[]; count: number; subtotal: number; weekId: number | null; open: boolean
-  setOpen: (v: boolean) => void; add: (l: Omit<CartLine, "qty">) => void; setQty: (id: number, qty: number) => void; clear: () => void
+  lines: CartLine[]; count: number; subtotal: number; total: string; weekId: number | null; isOpen: boolean
+  open: () => void; close: () => void; add: (l: Omit<CartLine, "qty">) => void; setQty: (id: number, qty: number) => void; clear: () => void
   money: (minor: number) => string; canOrder: boolean
 }
 const CartContext = createContext<Ctx | null>(null)
 const KEY = "hf-basket-v1"
 
+export const Bag = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" /></svg>
+)
+const Close = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+)
+export const Plus = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+)
+export const Minus = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M5 12h14" /></svg>
+)
+
+/** The basket, kept in the browser for the week it was filled for: header button, drawer, and every + button. */
 export function CartProvider({ children, weekId, canOrder, currency, locale }: { children: React.ReactNode; weekId: number | null; canOrder: boolean; currency: string; locale: string }) {
   const [lines, setLines] = useState<CartLine[]>([])
-  const [open, setOpen] = useState(false)
+  const [isOpen, setOpen] = useState(false)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) || "null")
-      // A basket only belongs to the week it was filled for.
       if (saved && saved.weekId === weekId && Array.isArray(saved.lines)) setLines(saved.lines)
     } catch {}
     setReady(true)
@@ -29,9 +43,6 @@ export function CartProvider({ children, weekId, canOrder, currency, locale }: {
   useEffect(() => {
     if (ready) localStorage.setItem(KEY, JSON.stringify({ weekId, lines }))
   }, [ready, weekId, lines])
-  useEffect(() => {
-    document.documentElement.style.setProperty("--bagbar", lines.length ? "84px" : "0px")
-  }, [lines.length])
 
   const add = useCallback((l: Omit<CartLine, "qty">) => {
     setLines((cur) => cur.some((x) => x.id === l.id) ? cur.map((x) => x.id === l.id ? { ...x, qty: Math.min(50, x.qty + 1) } : x) : [...cur, { ...l, qty: 1 }])
@@ -41,12 +52,80 @@ export function CartProvider({ children, weekId, canOrder, currency, locale }: {
   }, [])
   const clear = useCallback(() => setLines([]), [])
   const money = useCallback((m: number) => formatMoney(m, currency, locale), [currency, locale])
+  const open = useCallback(() => setOpen(true), [])
+  const close = useCallback(() => setOpen(false), [])
 
+  useEffect(() => {
+    if (!isOpen) return
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false)
+    document.addEventListener("keydown", onKey)
+    document.body.style.overflow = "hidden"
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = "" }
+  }, [isOpen])
+
+  const count = lines.reduce((s, l) => s + l.qty, 0)
+  const subtotal = lines.reduce((s, l) => s + l.qty * l.price, 0)
   const value = useMemo<Ctx>(() => ({
-    lines, open, setOpen, add, setQty, clear, money, weekId, canOrder,
-    count: lines.reduce((s, l) => s + l.qty, 0), subtotal: lines.reduce((s, l) => s + l.qty * l.price, 0),
-  }), [lines, open, add, setQty, clear, money, weekId, canOrder])
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>
+    lines, isOpen, open, close, add, setQty, clear, money, weekId, canOrder, count, subtotal, total: money(subtotal),
+  }), [lines, isOpen, open, close, add, setQty, clear, money, weekId, canOrder, count, subtotal])
+
+  const drawer = isOpen ? (
+    <>
+      <div className="o-drawer-backdrop" onClick={close} aria-hidden="true" />
+      <div className="o-drawer orbit-ui" role="dialog" aria-modal="true" aria-labelledby="o-bag-title">
+        <div className="o-drawer-head">
+          <div>
+            <h2 id="o-bag-title" className="o-split o-split-md"><span className="o-thin">Your</span><span className="o-heavy">Order</span></h2>
+            <p className="o-lede" style={{ marginTop: 6, fontSize: 14 }}>{count ? `${count} item${count === 1 ? "" : "s"}` : "Nothing in it yet"}</p>
+          </div>
+          <button type="button" className="o-icon-btn" onClick={close} aria-label="Close your order" autoFocus><Close /></button>
+        </div>
+        <div className="o-drawer-body">
+          {lines.length === 0 ? (
+            <div style={{ padding: "2rem 0", textAlign: "center" }}>
+              <p className="o-lede" style={{ marginInline: "auto" }}>Pick a meal from the menu and it lands here.</p>
+              <Link href="/menu" className="o-btn" style={{ marginTop: 18 }} onClick={close}>Browse the menu</Link>
+            </div>
+          ) : lines.map((line) => (
+            <div key={line.id} className="o-line">
+              {line.photo ? <img src={line.photo} alt="" width={64} height={64} className="o-photo" /> : <span />}
+              <div style={{ minWidth: 0 }}>
+                <p className="o-line-name">{line.name}</p>
+                <p className="o-line-mods">{money(line.price)} each</p>
+                <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
+                  <div className="o-stepper">
+                    <button type="button" onClick={() => setQty(line.id, line.qty - 1)} aria-label={line.qty === 1 ? `Remove ${line.name}` : `One less ${line.name}`}><Minus /></button>
+                    <output aria-live="polite">{line.qty}</output>
+                    <button type="button" onClick={() => setQty(line.id, line.qty + 1)} aria-label={`One more ${line.name}`}><Plus /></button>
+                  </div>
+                  <button type="button" className="o-remove" onClick={() => setQty(line.id, 0)}>Remove</button>
+                </div>
+              </div>
+              <span className="o-line-price">{money(line.qty * line.price)}</span>
+            </div>
+          ))}
+        </div>
+        {lines.length ? (
+          <div className="o-drawer-foot">
+            <dl className="o-totals"><div className="o-total"><dt>Subtotal</dt><dd>{money(subtotal)}</dd></div></dl>
+            {canOrder ? (
+              <Link href="/checkout" className="o-btn o-btn-wide" onClick={close}>
+                Book for Saturday
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </Link>
+            ) : <p className="o-note">Booking is closed right now. It opens again on Monday.</p>}
+          </div>
+        ) : null}
+      </div>
+    </>
+  ) : null
+
+  return (
+    <CartContext.Provider value={value}>
+      {children}
+      {drawer ? createPortal(drawer, document.body) : null}
+    </CartContext.Provider>
+  )
 }
 
 export function useCart() {
@@ -55,89 +134,31 @@ export function useCart() {
   return ctx
 }
 
-const Plus = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-export const BagIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 7h12l-1 13H7L6 7Z" /><path d="M9 7a3 3 0 0 1 6 0" /></svg>
+export function CartButton() {
+  const { count, open } = useCart()
+  return (
+    <button type="button" className="o-cart-btn" onClick={open} aria-label={count ? `Your order, ${count} item${count === 1 ? "" : "s"}` : "Your order"}>
+      <span className="o-cart-ico"><Bag />{count ? <span className="o-badge" aria-hidden="true">{count > 99 ? "99+" : count}</span> : null}</span>
+      <span className="o-cart-label">Cart</span>
+    </button>
+  )
+}
 
-/** The + button on a meal card, which turns into − 2 + once the meal is in the basket. */
+/** The round + on a plate card; once the meal is in the basket it shows − n +. */
 export function AddButton({ meal }: { meal: Omit<CartLine, "qty"> }) {
   const { lines, add, setQty, canOrder } = useCart()
   const line = lines.find((l) => l.id === meal.id)
   if (!canOrder) return null
   if (line) {
     return (
-      <span className="qty">
-        <button type="button" aria-label={`One less ${meal.name}`} onClick={() => setQty(meal.id, line.qty - 1)}>−</button>
-        <span aria-live="polite">{line.qty}</span>
-        <button type="button" aria-label={`One more ${meal.name}`} onClick={() => setQty(meal.id, line.qty + 1)}>+</button>
-      </span>
+      <div className="o-stepper" onClick={(e) => e.stopPropagation()}>
+        <button type="button" onClick={() => setQty(meal.id, line.qty - 1)} aria-label={`One less ${meal.name}`}><Minus /></button>
+        <output aria-live="polite">{line.qty}</output>
+        <button type="button" onClick={() => setQty(meal.id, line.qty + 1)} aria-label={`One more ${meal.name}`}><Plus /></button>
+      </div>
     )
   }
-  return <button type="button" className="add" aria-label={`Add ${meal.name}`} onClick={() => add(meal)}><Plus /></button>
-}
-
-export function CartButton() {
-  const { count, setOpen } = useCart()
-  return (
-    <button type="button" className="cart-btn" onClick={() => setOpen(true)} aria-label={`Basket, ${count} item${count === 1 ? "" : "s"}`}>
-      <BagIcon />{count > 0 && <b>{count}</b>}
-    </button>
-  )
-}
-
-export function CartDrawer() {
-  const { lines, open, setOpen, setQty, subtotal, money, count, canOrder } = useCart()
-  const path = usePathname()
-  const showBar = count > 0 && !open && !path.startsWith("/checkout") && !path.startsWith("/order")
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false)
-    document.addEventListener("keydown", onKey)
-    document.body.style.overflow = "hidden"
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = "" }
-  }, [open, setOpen])
-
-  return (
-    <>
-      {showBar && (
-        <button type="button" className="bagbar" onClick={() => setOpen(true)}>
-          <BagIcon /> View basket <small>· {count} item{count === 1 ? "" : "s"}</small><b>{money(subtotal)}</b>
-        </button>
-      )}
-      {open && (
-        <>
-          <div className="scrim" onClick={() => setOpen(false)} />
-          <aside className="drawer" role="dialog" aria-modal="true" aria-label="Your basket">
-            <header>
-              <strong style={{ fontSize: "1.2rem" }}>Your basket</strong>
-              <button type="button" className="x" aria-label="Close basket" onClick={() => setOpen(false)}>✕</button>
-            </header>
-            <div className="items">
-              {lines.length === 0 && <p className="muted center" style={{ marginTop: "3rem" }}>Your basket is empty.<br /><a className="link" href="/menu" onClick={() => setOpen(false)}>See this week’s menu</a></p>}
-              {lines.map((l) => (
-                <div className="line" key={l.id}>
-                  {l.photo ? <img src={l.photo} alt="" /> : <span className="noimg" />}
-                  <div><b>{l.name}</b><span className="muted">{money(l.price)}</span></div>
-                  <span className="qty">
-                    <button type="button" aria-label={`One less ${l.name}`} onClick={() => setQty(l.id, l.qty - 1)}>−</button>
-                    <span>{l.qty}</span>
-                    <button type="button" aria-label={`One more ${l.name}`} onClick={() => setQty(l.id, l.qty + 1)}>+</button>
-                  </span>
-                </div>
-              ))}
-            </div>
-            {lines.length > 0 && (
-              <footer>
-                <div className="row" style={{ justifyContent: "space-between", marginBottom: ".9rem" }}><span className="muted">Subtotal</span><strong style={{ fontSize: "1.2rem" }}>{money(subtotal)}</strong></div>
-                {canOrder
-                  ? <a className="btn block" href="/checkout">Book for Saturday</a>
-                  : <p className="alert">Booking is closed right now. It opens again on Monday.</p>}
-              </footer>
-            )}
-          </aside>
-        </>
-      )}
-    </>
-  )
+  return <button type="button" className="o-plus" aria-label={`Add ${meal.name} to your order`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); add(meal) }}><Plus /></button>
 }
 
 /** On the confirmation page of a new booking: empty the basket. */

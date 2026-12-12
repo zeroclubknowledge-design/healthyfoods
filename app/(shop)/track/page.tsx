@@ -6,9 +6,9 @@ export const metadata: Metadata = { title: "Track an order" }
 export default function TrackPage() {
   return (
     <section className="section" style={{ paddingTop: "2rem" }}>
-      <div className="shell" style={{ maxWidth: 520 }}>
-        <h1 className="split sm"><span className="thin">Track</span><span className="heavy">your order</span></h1>
-        <p className="lede" style={{ marginBottom: "1.5rem" }}>Enter the order number you got when you booked.</p>
+      <div className="o-shell" style={{ maxWidth: 560 }}>
+        <h1 className="o-split o-split-lg"><span className="o-thin">Track</span><span className="o-heavy">Your order</span></h1>
+        <p className="o-lede" style={{ margin: "12px 0 1.5rem" }}>Enter the order number you got when you booked. <a className="o-link" href="/account">Sign in</a> to see all your bookings.</p>
         <TrackForm />
       </div>
     </section>

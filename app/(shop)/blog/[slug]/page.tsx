@@ -19,15 +19,15 @@ export default async function PostPage({ params }: P) {
   const date = p.published_at ? new Intl.DateTimeFormat(s.locale, { day: "numeric", month: "long", year: "numeric" }).format(new Date(p.published_at)) : ""
   return (
     <article className="section" style={{ paddingTop: "1.5rem" }}>
-      <div className="shell">
+      <div className="o-shell">
         <div className="prose" style={{ marginBottom: "1.5rem" }}>
           <Link href="/blog" className="muted" style={{ textDecoration: "none" }}>← All posts</Link>
-          <h1 style={{ fontSize: "clamp(2rem, 5vw, 3rem)", lineHeight: 1.1, letterSpacing: "-.02em", margin: "1rem 0 .5rem" }}>{p.title}</h1>
+          <h1 style={{ fontSize: "clamp(2rem, 5vw, 3rem)", fontWeight: 800, lineHeight: 1.05, letterSpacing: "-.03em", margin: "1rem 0 .5rem" }}>{p.title}</h1>
           <p className="muted" style={{ margin: 0 }}>{s.founder_name || "Chef Beauty"} · {date} · {readingMinutes(p.body)} min read</p>
         </div>
         {p.cover_url && <img src={p.cover_url} alt="" style={{ width: "100%", maxWidth: 1000, margin: "0 auto 2rem", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: "var(--r-l)" }} />}
         <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(p.body) }} />
-        <div className="prose center" style={{ marginTop: "3rem" }}><Link className="btn" href="/menu">See this week’s menu</Link></div>
+        <div className="prose center" style={{ marginTop: "3rem" }}><Link className="o-btn" href="/menu">See this week’s menu</Link></div>
       </div>
     </article>
   )

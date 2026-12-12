@@ -1,162 +1,224 @@
+import type { Metadata } from "next"
 import Link from "next/link"
-import "../home.css"
-import { BookingDemo } from "@/components/booking-demo"
-import { MealCard } from "@/components/meal-card"
-import { Reveal } from "@/components/reveal"
-import { WeekBanner } from "@/components/week-banner"
-import { getCurrentWeek, getEpisodes, getPosts, getShowcaseMeals } from "@/lib/data"
+import "../phone-demo.css"
+import { Icon, type IconName } from "@/components/icons"
+import { Arcs } from "@/components/orbit/Arcs"
+import { HomeHero } from "@/components/orbit/home-hero"
+import { PhoneDemo } from "@/components/orbit/phone-demo"
+import { PlateCard } from "@/components/orbit/plate-card"
+import { TvTeaser } from "@/components/orbit/tv"
+import { HowItWorks, WeekBanner } from "@/components/orbit/weekly"
+import type { OrbitDish } from "@/components/orbit/dish-orbit"
+import { getCurrentWeek, getEpisodes, getPosts, getShowcaseMeals, type Meal } from "@/lib/data"
 import { formatMoney } from "@/lib/money"
-import { getSettings } from "@/lib/settings"
+import { pastel, sectionTitle, splitName, toPlateCard } from "@/lib/plates"
+import { getSettings, socialLinks } from "@/lib/settings"
 import { STOCK_FOOD } from "@/lib/stock"
+import { formatDay } from "@/lib/week"
 import { youtubeEmbed, youtubeId, youtubeThumb } from "@/lib/youtube"
+
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSettings()
+  return { title: { absolute: `${s.shop_name} | Fresh meals cooked every Saturday` }, description: s.tagline }
+}
 
 export default async function Home() {
   const [s, week, showcase, episodes, posts] = await Promise.all([getSettings(), getCurrentWeek(), getShowcaseMeals(10), getEpisodes(4), getPosts(3)])
   const money = (m: number) => formatMoney(m, s.currency, s.locale)
+  const chef = s.founder_name || "Chef Beauty"
+  const cookDay = week ? formatDay(week.cook_date, s.locale) : "Saturday"
 
-  // Real photos: this week's meals first, then the admin's other meals, then stock food photos.
-  const fromMeals = [...(week?.meals ?? []), ...showcase].filter((m, i, a) => m.photo_url && a.findIndex((x) => x.id === m.id) === i)
-  const foods = fromMeals.length >= 4
-    ? fromMeals.map((m) => ({ name: m.name, photo: m.photo_url, price: money(m.price) }))
-    : [...fromMeals.map((m) => ({ name: m.name, photo: m.photo_url, price: money(m.price) })), ...STOCK_FOOD.map((f, i) => ({ ...f, price: money([450000, 380000, 420000, 350000][i % 4]) }))]
-  const demoTotal = money(fromMeals.length >= 2 ? fromMeals[0].price + fromMeals[1].price : 830000)
-  const ribbon = [...foods, ...foods].slice(0, Math.max(12, foods.length * 2))
+  // The hero's meals: this week's menu, with photos; before a menu is up, the kitchen's other meals.
+  const pool: Meal[] = (week?.meals.length ? week.meals : showcase).filter((m) => m.photo_url)
+  const dishes: OrbitDish[] = pool.slice(0, 6).map((m, i) => {
+    const { thin, heavy } = splitName(m.name, m.category || "Fresh")
+    return {
+      id: String(m.id), title: thin, subtitle: heavy, image: m.photo_url, photo: m.photo_url, alt: m.name,
+      eyebrow: `${money(m.price)}${m.category ? ` · ${m.category}` : ""}`, label: m.name, facts: ["Cooked fresh", cookDay],
+      description: m.description || `${m.name}, cooked fresh by ${chef} on ${cookDay}.`,
+      price: m.price, priceText: money(m.price), accent: pastel(i), href: `/menu#m-${m.id}`,
+    }
+  })
+
+  // Real food photos for the phone demo.
+  const demoFoods = [...pool.map((m) => ({ name: m.name, photo: m.photo_url, price: money(m.price) })), ...STOCK_FOOD.map((f, i) => ({ ...f, price: money([450000, 380000, 420000][i % 3]) }))].slice(0, 3)
+  const demoTotal = money(pool.length >= 2 ? pool[0].price + pool[1].price : 830000)
+
+  const meals = week?.meals ?? []
+  const categories = [...new Set(meals.map((m) => m.category || "Meals"))]
+  const cards = meals.slice(0, 8).map((m, i) => toPlateCard(m, i, s.currency, s.locale))
 
   const live = episodes.find((e) => e.is_live)
   const feature = live ?? episodes[0]
   const featureId = feature ? youtubeId(feature.youtube_url) : null
-  const chef = s.founder_name || "Chef Beauty"
-  const socials = [
-    { label: "YouTube", href: s.youtube_channel },
-    { label: "Instagram", href: s.instagram && (s.instagram.startsWith("http") ? s.instagram : `https://instagram.com/${s.instagram.replace(/^@/, "")}`) },
-    { label: "TikTok", href: s.tiktok && (s.tiktok.startsWith("http") ? s.tiktok : `https://tiktok.com/@${s.tiktok.replace(/^@/, "")}`) },
-    { label: "Facebook", href: s.facebook },
-  ].filter((x) => x.href)
+  const socials = socialLinks(s)
+  const address = s.address.trim()
+
+  const FOLLOW: { icon: IconName; text: string }[] = [
+    { icon: "Stream", text: `Watch ${chef} cook ${live ? "live right now" : "live and on demand"}, right here in the app.` },
+    { icon: "Notebook", text: "Every video comes with the full recipe: ingredients, then step by step." },
+    { icon: "Bell", text: socials.length ? "Follow her on social media so you never miss a live cook." : "Book the meals you watch her cook, straight from the menu." },
+  ]
 
   return (
     <>
-      <section className="hero">
-        <div className="shell hero-grid">
+      {dishes.length ? <HomeHero dishes={dishes} /> : (
+        <section className="o-pagehero">
+          <Arcs variant="page" />
+          <div className="o-shell">
+            <h1 className="o-split o-split-xl"><span className="o-thin">Fresh food</span><span className="o-heavy">Every Saturday</span></h1>
+            <p className="o-lede" style={{ marginTop: 12 }}>Book from Monday to Friday. {chef} cooks on Saturday and brings it to your door.</p>
+          </div>
+        </section>
+      )}
+
+      <div className="o-shell"><WeekBanner week={week} timezone={s.timezone} locale={s.locale} /></div>
+
+      <HowItWorks />
+
+      {categories.length > 1 ? (
+        <section id="menu" className="o-section o-rel" aria-labelledby="home-menu">
+          <Arcs variant="menu" />
+          <div className="o-shell">
+            <div className="o-section-head o-center">
+              <h2 id="home-menu" className="o-split o-split-lg" style={{ textAlign: "center" }}><span className="o-thin">The</span><span className="o-heavy">Menu</span></h2>
+              <p className="o-lede" style={{ margin: "10px auto 0", textAlign: "center" }}>For {cookDay}</p>
+            </div>
+            <div className="o-cats">
+              {categories.map((c) => {
+                const inside = meals.filter((m) => (m.category || "Meals") === c)
+                const lead = inside.find((m) => m.photo_url)
+                const t = sectionTitle(c)
+                return (
+                  <Link key={c} href={`/menu#c-${encodeURIComponent(c)}`} className="o-cat o-glass">
+                    {lead ? <img src={lead.photo_url} className="o-photo" alt="" width={56} height={56} loading="lazy" /> : null}
+                    <strong>{t.heavy}<small>{inside.length} meal{inside.length === 1 ? "" : "s"}</small></strong>
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {cards.length ? (
+        <section className="o-section o-rel" aria-labelledby="home-popular" style={categories.length > 1 ? { paddingTop: 0 } : undefined}>
+          <Arcs variant="popular" />
+          <div className="o-shell">
+            <div className="o-section-head">
+              <h2 id="home-popular" className="o-split o-split-lg"><span className="o-thin">This</span><span className="o-heavy">Saturday</span></h2>
+              <Link href="/menu" className="o-link" style={{ minHeight: 44, display: "inline-flex", alignItems: "center" }}>Everything on the menu</Link>
+            </div>
+            <div className="o-grid o-grid-4">{cards.map((card) => <PlateCard key={card.id} card={card} />)}</div>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Booking, start to finish, on a phone. */}
+      <section className="o-section o-rel o-demo" aria-labelledby="home-demo">
+        <Arcs variant="visit" />
+        <div className="o-shell o-demo-grid">
           <div>
-            <p className="eyebrow rise">🥗 Cooked fresh every Saturday</p>
-            <h1 className="split rise d1"><span className="thin">Real food,</span><span className="heavy">booked in a minute</span></h1>
-            <p className="lede rise d2">Pick this week’s meals from Monday to Friday, pay by transfer, and {chef} cooks them fresh on Saturday and brings them to your door.</p>
-            <div className="row hero-cta rise d3">
-              <Link className="btn" href="/menu">See this week’s menu</Link>
-              <Link className="btn ghost" href="/watch">{live ? "● Watch live now" : `Watch ${chef}`}</Link>
-            </div>
-            <div className="proof rise d3">
-              <span className="faces">{foods.slice(0, 4).map((f) => <img key={f.name} src={f.photo} alt="" />)}</span>
-              <span>{week?.meals.length ? `${week.meals.length} meals on the menu this Saturday` : "A new menu every week"}</span>
-            </div>
+            <h2 id="home-demo" className="o-split o-split-lg"><span className="o-thin">Booked in</span><span className="o-heavy">A minute</span></h2>
+            <p className="o-lede" style={{ marginTop: 14 }}>No queue, no calls. Pick your meals, pay by transfer, and your food arrives on Saturday.</p>
+            <ol className="o-demo-steps">
+              {([
+                ["Plate", "Pick this week’s meals", "Real food, cooked to order."],
+                ["Bag", "Check your order", "Delivery or pickup, your choice."],
+                ["Wallet", "Pay by bank transfer", s.bank_name ? `Straight to ${s.bank_name}.` : "Or pay on delivery."],
+                ["Check", "Booked for Saturday", "You get a reference to track it."],
+              ] as [IconName, string, string][]).map(([icon, t, p]) => (
+                <li key={t}><Icon name={icon} size={30} /><div><strong>{t}</strong><span>{p}</span></div></li>
+              ))}
+            </ol>
+            <Link href="/menu" className="o-btn" style={{ marginTop: 22 }}>Book your meals</Link>
           </div>
-          <BookingDemo foods={foods} total={demoTotal} bank={s.bank_name || "Your bank"} />
+          <PhoneDemo foods={demoFoods} total={demoTotal} bank={s.bank_name || "Your bank"} account={s.account_number || "0123 456 789"} />
         </div>
       </section>
 
-      <div className="ribbon" aria-label="Meals we cook">
-        <div className="ribbon-track">
-          {ribbon.map((f, i) => <figure key={i} aria-hidden={i >= foods.length}><img src={f.photo} alt={f.name} loading="lazy" /><figcaption>{f.name}</figcaption></figure>)}
-        </div>
-      </div>
-
-      <section className="section" id="how">
-        <div className="shell">
-          <div className="reveal">
-            <p className="eyebrow">How it works</p>
-            <h2 className="split sm"><span className="thin">Book in the week,</span><span className="heavy">eat on Saturday</span></h2>
-          </div>
-          <ol className="how" style={{ padding: 0 }}>
-            {[
-              { ico: "🥘", day: "Monday", t: "See the menu", p: "A fresh menu for Saturday goes up every week." },
-              { ico: "🧺", day: "Mon – Fri", t: "Book your meals", p: "Add meals to your basket and book. No account needed." },
-              { ico: "💳", day: "Same day", t: "Pay by transfer", p: s.bank_name ? `Transfer to ${s.bank_name} and send your receipt.` : "Pay by bank transfer, or on delivery." },
-              { ico: "🛵", day: "Saturday", t: "We cook & deliver", p: "Cooked that morning and brought to your door." },
-            ].map((x, i) => (
-              <li key={x.t} className="reveal" style={{ transitionDelay: `${i * 90}ms` }}>
-                <span className="ico">{x.ico}</span><small>{x.day}</small><h3 className="h3">{x.t}</h3><p>{x.p}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="section" style={{ paddingTop: 0 }}>
-        <div className="shell">
-          <div className="row reveal" style={{ justifyContent: "space-between", alignItems: "end", marginBottom: "1.5rem" }}>
-            <h2 className="split sm"><span className="thin">On the menu</span><span className="heavy">this Saturday</span></h2>
-            <Link className="btn ghost" href="/menu">Full menu →</Link>
-          </div>
-          <div className="reveal" style={{ marginBottom: "1.5rem" }}><WeekBanner week={week} timezone={s.timezone} locale={s.locale} /></div>
-          {week?.meals.length ? (
-            <div className="meals reveal">{week.meals.slice(0, 8).map((m) => <MealCard key={m.id} meal={m} currency={s.currency} locale={s.locale} />)}</div>
-          ) : null}
-        </div>
-      </section>
-
-      <section className="section" style={{ paddingTop: 0 }}>
-        <div className="shell">
-          <div className="chef dark reveal">
-            <div className="chef-media">
-              {s.founder_photo_url
-                ? <img className="portrait" src={s.founder_photo_url} alt={chef} />
-                : <>
-                    <div className="collage" aria-hidden="true">{foods.slice(0, 4).map((f) => <img key={f.name} src={f.photo} alt="" loading="lazy" />)}</div>
-                    <div className="mono"><span><img src="/brand/healthy-foods-logo.png" alt="" /></span><b style={{ color: "#fff", fontSize: "1.1rem" }}>Cooked by {chef}</b></div>
-                  </>}
-            </div>
-            <div className="chef-body">
-              {live ? <span className="live"><i /> LIVE NOW</span> : <p className="eyebrow" style={{ background: "rgba(255,255,255,.1)", color: "#fff" }}>Meet the founder</p>}
-              <h2 className="split sm" style={{ marginTop: "1rem" }}><span className="thin">Follow</span><span className="heavy">{chef}</span></h2>
-              <p className="muted" style={{ margin: ".4rem 0 0", fontWeight: 600 }}>{s.founder_title}</p>
-              <p className="lede" style={{ color: "#d5d8db" }}>{s.founder_bio}</p>
-              <ol className="follow">
-                <li><span className="n">1</span><span>Watch her cook {live ? "live right now" : "live and on demand"} here on the Healthy Foods app.</span></li>
-                <li><span className="n">2</span><span>Get the full recipe under every video: ingredients and step by step.</span></li>
-                <li><span className="n">3</span><span>{socials.length ? "Follow her on social media so you never miss a live cook." : "Book her meals for Saturday straight from the menu."}</span></li>
-              </ol>
-              {feature && featureId && (
-                <div className="ep-feature">
-                  {live
-                    ? <div className="player"><iframe src={youtubeEmbed(featureId)} title={feature.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen loading="lazy" /></div>
-                    : <Link className="ep" href={`/watch/${feature.id}`}><div className="th"><img src={youtubeThumb(featureId)} alt="" loading="lazy" /></div><h3>{feature.title}</h3></Link>}
-                </div>
+      {/* Follow the founder. */}
+      <section id="chef" className="o-section o-rel" aria-labelledby="home-chef" style={{ scrollMarginTop: 90 }}>
+        <div className="o-shell">
+          <div className="o-chef o-glass">
+            <div className="o-chef-media">
+              {live && featureId ? (
+                <div className="o-tv-screen"><iframe src={youtubeEmbed(featureId)} title={feature!.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen loading="lazy" /></div>
+              ) : s.founder_photo_url ? (
+                <img className="o-chef-photo" src={s.founder_photo_url} alt={chef} loading="lazy" />
+              ) : feature && featureId ? (
+                <Link href={`/watch/${feature.id}`} className="o-tv-card" style={{ padding: 0 }}>
+                  <span className="o-tv-thumb"><img src={youtubeThumb(featureId)} alt="" loading="lazy" /><span className="o-tv-play" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg></span></span>
+                </Link>
+              ) : (
+                <div className="o-chef-collage" aria-hidden="true">{demoFoods.map((f, i) => <img key={i} src={f.photo} alt="" loading="lazy" />)}</div>
               )}
-              <div className="row" style={{ marginTop: "1.5rem" }}>
-                <Link className="btn" href="/watch">{live ? "Join the live cook" : "Watch now"}</Link>
-                {socials.length > 0 && <div className="socials">{socials.map((x) => <a key={x.label} href={x.href} target="_blank" rel="noopener noreferrer">{x.label}</a>)}</div>}
+            </div>
+            <div>
+              {live ? <span className="o-live"><i /> Live now</span> : <small className="o-eyebrow-t">Meet the founder</small>}
+              <h2 id="home-chef" className="o-split o-split-lg" style={{ marginTop: 8 }}><span className="o-thin">Follow</span><span className="o-heavy">{chef}</span></h2>
+              {s.founder_title ? <p style={{ fontWeight: 600, margin: "10px 0 0" }}>{s.founder_title}</p> : null}
+              {s.founder_bio ? <p className="o-lede" style={{ marginTop: 8 }}>{s.founder_bio}</p> : null}
+              <ul className="o-follow">{FOLLOW.map((f) => <li key={f.icon}><Icon name={f.icon} size={26} /><span>{f.text}</span></li>)}</ul>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 20, alignItems: "center" }}>
+                <Link href="/watch" className="o-btn">{live ? "Join the live cook" : `Watch ${chef}`}</Link>
+                {socials.map((x) => <a key={x.label} className="o-link" href={x.href} target="_blank" rel="noopener noreferrer">{x.label}</a>)}
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {posts.length > 0 && (
-        <section className="section" style={{ paddingTop: 0 }}>
-          <div className="shell">
-            <div className="row reveal" style={{ justifyContent: "space-between", alignItems: "end", marginBottom: "1.5rem" }}>
-              <h2 className="split sm"><span className="thin">From the</span><span className="heavy">kitchen blog</span></h2>
-              <Link className="btn ghost" href="/blog">All posts →</Link>
+      <TvTeaser episodes={episodes} />
+
+      {posts.length ? (
+        <section className="o-section o-rel" aria-labelledby="home-blog">
+          <div className="o-shell">
+            <div className="o-section-head">
+              <h2 id="home-blog" className="o-split o-split-lg"><span className="o-thin">From the</span><span className="o-heavy">Kitchen</span></h2>
+              <Link href="/blog" className="o-link" style={{ minHeight: 44, display: "inline-flex", alignItems: "center" }}>All posts</Link>
             </div>
-            <div className="posts reveal">
+            <div className="o-posts">
               {posts.map((p) => (
-                <Link key={p.id} href={`/blog/${p.slug}`} className="post-card card">
-                  <div className="cv">{p.cover_url && <img src={p.cover_url} alt="" loading="lazy" />}</div>
-                  <div className="bd"><h3>{p.title}</h3>{p.excerpt && <p className="muted" style={{ margin: 0 }}>{p.excerpt}</p>}</div>
+                <Link key={p.id} href={`/blog/${p.slug}`} className="o-post o-glass">
+                  <span className="o-post-cover">{p.cover_url ? <img src={p.cover_url} alt="" loading="lazy" /> : null}</span>
+                  <strong>{p.title}</strong>
+                  {p.excerpt ? <p>{p.excerpt}</p> : null}
                 </Link>
               ))}
             </div>
           </div>
         </section>
-      )}
+      ) : null}
 
-      <section className="section center" style={{ paddingTop: 0 }}>
-        <div className="shell reveal">
-          <h2 className="split sm"><span className="thin">Hungry for</span><span className="heavy">Saturday?</span></h2>
-          <div className="row" style={{ justifyContent: "center", marginTop: "1.5rem" }}><Link className="btn" href="/menu">Book your meals</Link></div>
+      <section id="visit" className="o-section o-rel" aria-labelledby="home-visit" style={{ scrollMarginTop: 90 }}>
+        <Arcs variant="visit" />
+        <div className="o-shell" style={{ display: "grid", gap: "2rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 22rem), 1fr))", alignItems: "start" }}>
+          <div className="o-glass" style={{ padding: "clamp(1.25rem, 4vw, 2rem)" }}>
+            <h2 id="home-visit" className="o-split o-split-md"><span className="o-thin">Delivery &amp;</span><span className="o-heavy">Contact</span></h2>
+            <div style={{ display: "grid", gap: "1.5rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 12rem), 1fr))", marginTop: 18 }}>
+              <dl className="o-hours"><dt>Mon – Fri</dt><dd>Book &amp; pay</dd><dt>Saturday</dt><dd>Cooked &amp; delivered</dd></dl>
+              <div>
+                <p style={{ fontWeight: 700, margin: 0 }}>{s.shop_name}</p>
+                {address ? <p style={{ margin: "4px 0 0", lineHeight: 1.5 }}>{address}</p> : null}
+                {s.phone ? <p style={{ margin: "4px 0 0" }}><a className="o-link" href={`tel:${s.phone.replace(/[^\d+]/g, "")}`}>{s.phone}</a></p> : null}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
+                  {s.pickup_enabled ? <span className="o-tag" style={{ background: "color-mix(in oklab, var(--o-mint) 70%, white)" }}>Pickup on Saturday</span> : null}
+                  {s.delivery_enabled ? <span className="o-tag" style={{ background: "color-mix(in oklab, var(--o-peach) 70%, white)" }}>Saturday delivery</span> : null}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style={{ paddingTop: "clamp(0rem, 2vw, 1rem)" }}>
+            <h2 className="o-split o-split-lg"><span className="o-thin">About</span><span className="o-heavy">{s.shop_name}</span></h2>
+            {s.tagline ? <p className="o-lede" style={{ marginTop: 14 }}>{s.tagline}</p> : null}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 22 }}>
+              <Link href="/menu" className="o-btn">Book for Saturday</Link>
+              <Link href="/track" className="o-btn o-btn-ghost">Check a booking</Link>
+            </div>
+          </div>
         </div>
       </section>
-      <Reveal />
     </>
   )
 }

@@ -7,7 +7,7 @@ DO $$
 DECLARE t record;
 BEGIN
   FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public'
-    AND tablename NOT IN ('admins','settings','meals','weeks','week_meals','bookings','booking_items','episodes','posts','schema_migrations') LOOP
+    AND tablename NOT IN ('admins','settings','meals','weeks','week_meals','bookings','booking_items','episodes','posts','customers','schema_migrations') LOOP
     EXECUTE format('DROP TABLE IF EXISTS public.%I CASCADE', t.tablename);
   END LOOP;
   FOR t IN SELECT typname FROM pg_type ty JOIN pg_namespace n ON n.oid = ty.typnamespace WHERE n.nspname = 'public' AND ty.typtype = 'e' LOOP
@@ -155,4 +155,19 @@ END $$;
 
 CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now());
 ALTER TABLE schema_migrations ENABLE ROW LEVEL SECURITY;
-INSERT INTO schema_migrations (name) VALUES ('001_init.sql') ON CONFLICT DO NOTHING;
+
+-- Customer accounts (sql/002_customers.sql)
+-- Customer accounts: optional. Guests can still book without one.
+CREATE TABLE IF NOT EXISTS customers (
+  id            bigserial PRIMARY KEY,
+  name          text NOT NULL,
+  email         text NOT NULL UNIQUE,
+  phone         text NOT NULL DEFAULT '',
+  address       text NOT NULL DEFAULT '',
+  password_hash text NOT NULL,
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS customer_id bigint REFERENCES customers(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS bookings_customer_idx ON bookings (customer_id, created_at DESC);
+ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
+INSERT INTO schema_migrations (name) VALUES ('001_init.sql'), ('002_customers.sql') ON CONFLICT DO NOTHING;

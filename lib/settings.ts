@@ -24,3 +24,14 @@ export function whatsappLink(number: string, text?: string) {
   if (digits.startsWith("0") && digits.length === 11) digits = `234${digits.slice(1)}`
   return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`
 }
+
+/** The founder's social links that are filled in, as full URLs. */
+export function socialLinks(s: Pick<Settings, "youtube_channel" | "instagram" | "tiktok" | "facebook">) {
+  const handle = (v: string, base: string) => (v.startsWith("http") ? v : `${base}${v.replace(/^@/, "")}`)
+  return [
+    { label: "YouTube", href: s.youtube_channel },
+    { label: "Instagram", href: s.instagram && handle(s.instagram, "https://instagram.com/") },
+    { label: "TikTok", href: s.tiktok && handle(s.tiktok, "https://tiktok.com/@") },
+    { label: "Facebook", href: s.facebook },
+  ].filter((x): x is { label: string; href: string } => Boolean(x.href))
+}

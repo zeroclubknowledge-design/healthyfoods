@@ -2,6 +2,7 @@
 
 import { randomInt } from "node:crypto"
 import { redirect } from "next/navigation"
+import { currentCustomer } from "./customer"
 import { sql } from "./db"
 import { getCurrentWeek } from "./data"
 import { getSettings } from "./settings"
@@ -43,16 +44,19 @@ export async function placeBooking(_prev: BookingState, form: FormData): Promise
   const subtotal = items.reduce((t, i) => t + i.meal.price * i.qty, 0)
   const deliveryFee = fulfilment === "delivery" ? s.delivery_fee : 0
 
+  const customer = await currentCustomer()
   let ref = newRef()
   await sql.begin(async (tx) => {
     for (let tries = 0; (await tx`SELECT 1 FROM bookings WHERE ref = ${ref}`).length && tries < 5; tries++) ref = newRef()
     const [b] = await tx<{ id: number }[]>`
-      INSERT INTO bookings (ref, week_id, customer_name, phone, email, fulfilment, address, notes, subtotal, delivery_fee, total)
-      VALUES (${ref}, ${week.id}, ${fields.name}, ${fields.phone}, ${fields.email}, ${fulfilment}, ${fulfilment === "delivery" ? fields.address : ""}, ${fields.notes.slice(0, 1000)}, ${subtotal}, ${deliveryFee}, ${subtotal + deliveryFee})
+      INSERT INTO bookings (ref, week_id, customer_id, customer_name, phone, email, fulfilment, address, notes, subtotal, delivery_fee, total)
+      VALUES (${ref}, ${week.id}, ${customer?.id ?? null}, ${fields.name}, ${fields.phone}, ${fields.email}, ${fulfilment}, ${fulfilment === "delivery" ? fields.address : ""}, ${fields.notes.slice(0, 1000)}, ${subtotal}, ${deliveryFee}, ${subtotal + deliveryFee})
       RETURNING id`
     for (const i of items) {
       await tx`INSERT INTO booking_items (booking_id, meal_id, meal_name, unit_price, quantity) VALUES (${b.id}, ${i.meal.id}, ${i.meal.name}, ${i.meal.price}, ${i.qty})`
     }
+    // Remember the latest phone and address on the account for next time.
+    if (customer) await tx`UPDATE customers SET phone = ${fields.phone}, address = CASE WHEN ${fulfilment} = 'delivery' THEN ${fields.address} ELSE address END WHERE id = ${customer.id}`
   })
   redirect(`/order/${ref}?new=1`)
 }
