@@ -52,7 +52,7 @@
   --steel-deep: #c9cfcb;
   --paper: #ffffff;
   color: var(--o-ink);
-  font-family: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   -webkit-tap-highlight-color: transparent;
 }
@@ -117,7 +117,7 @@
 .o-brand-logo { display: block; height: 40px; width: auto; }
 @media (min-width: 768px) { .o-brand-logo { height: 50px; } }
 .o-brand-mark > svg { display: block; width: 100%; height: 100%; }
-.o-brand-name { font-family: var(--font-storefront-brand), var(--font-outfit), ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-size: 1.12rem; line-height: 1.15; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.o-brand-name { font-family: var(--font-head), ui-sans-serif, system-ui, sans-serif; font-weight: 700; font-size: 1.12rem; line-height: 1.15; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 768px) { .o-brand-mark { width: 36px; height: 36px; } .o-brand-name { font-size: 1.4rem; } }
 .o-nav { display: none; align-items: center; gap: 0.25rem; }
 @media (min-width: 900px) { .o-nav { display: flex; } }
@@ -283,7 +283,7 @@
   .o-dock:not(:has(.o-tabbar)) { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); }
   .o-dock:not(:has(.o-tabbar)) .o-dock-cart { border-radius: 999px; height: 56px; padding: 0 1.25rem; box-shadow: 0 16px 36px -14px rgba(29,42,36,.55); }
   /* No footer (signed in): keep the last content clear of the tab bar. */
-  .o-page-nofoot > main { padding-bottom: var(--o-dock, 0px); }
+  .o-page-nofoot > main { padding-bottom: calc(var(--o-dock, 0px) + 1.5rem); }
   /* The bottom menu carries the cart and the main pages on a phone; the header keeps the brand and the list of other pages. */
   .o-page:has(.o-tabbar) .o-header .o-cart-btn, .o-drawer a[data-in-dock] { display: none !important; }
   .o-header .o-cart-btn { padding: 0 0.8rem; } .o-header .o-cart-label { display: none; }
@@ -291,7 +291,7 @@
 
 /* Checkout and order pages: frame the existing building blocks in glass */
 .o-checkout .storefront-surface, .o-order .storefront-surface { border: 0 !important; border-radius: var(--o-r-l); background: var(--o-glass) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--o-shadow); }
-.o-checkout .font-serif, .o-order .font-serif { font-family: var(--font-outfit), ui-sans-serif, system-ui, sans-serif !important; text-transform: uppercase; font-weight: 800 !important; letter-spacing: -0.02em; }
+.o-checkout .font-serif, .o-order .font-serif { font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif !important; text-transform: uppercase; font-weight: 800 !important; letter-spacing: -0.02em; }
 .o-checkout .pass-action, .o-order .pass-action { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 52px; padding: 0 1.4rem; border-radius: 999px; background: var(--o-ink); color: #fff; font-weight: 600; }
 .o-checkout .pass-action:disabled { opacity: 0.45; }
 .o-checkout .pass-action.w-11 { min-height: 44px; padding: 0; }
@@ -628,11 +628,15 @@
 /* Follow the founder */
 .o-chef { display: grid; gap: clamp(1.25rem, 4vw, 2.5rem); padding: clamp(1.25rem, 4vw, 2.5rem); align-items: center; grid-template-columns: minmax(0, 1fr); background: #fff; }
 @media (min-width: 880px) { .o-chef { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-.o-chef-photo { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--o-r-l); }
-.o-chef-collage { display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; aspect-ratio: 5 / 4; }
-.o-chef-collage img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--o-r-m); }
-.o-chef-collage img:first-child { grid-row: span 2; }
-.o-chef .o-tv-screen { border-radius: var(--o-r-m); overflow: hidden; }
+.o-chef-media { width: 100%; max-width: 26rem; margin-inline: auto; }
+.o-chef-frame { position: relative; aspect-ratio: 4 / 5; border-radius: var(--o-r-l); overflow: hidden; background: color-mix(in oklab, var(--o-accent) 32%, white); }
+.o-chef-arc { position: absolute; inset: 0; width: 100%; height: 100%; } .o-chef-arc path { fill: var(--o-accent); opacity: .55; }
+.o-chef-photo { position: relative; width: 100%; height: 100%; object-fit: cover; }
+.o-chef-empty { position: relative; height: 100%; display: grid; place-content: center; justify-items: center; gap: .35rem; text-align: center; padding: 1.5rem; color: var(--o-ink); }
+.o-chef-empty svg { color: var(--o-red); margin-bottom: .6rem; }
+.o-chef-empty strong { font-family: var(--font-head); font-size: 1.6rem; text-transform: uppercase; letter-spacing: -.01em; }
+.o-chef-empty span { color: var(--o-ink-soft); font-weight: 500; }
+.o-chef-live { position: absolute; left: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; background: #fff; color: var(--o-ink); font-weight: 700; text-decoration: none; box-shadow: var(--o-shadow); }
 .o-eyebrow-t { font-weight: 600; color: var(--o-green-deep); font-size: .9rem; }
 .o-live { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: .85rem; color: var(--o-red); text-transform: uppercase; letter-spacing: .04em; }
 .o-live i { width: 9px; height: 9px; border-radius: 99px; background: var(--o-red); animation: o-pulse 1.4s ease-in-out infinite; }
@@ -669,3 +673,26 @@
 .o-card-foot .o-stepper { padding: 3px; margin-left: auto; }
 .o-card-foot .o-stepper button { width: 34px; height: 34px; }
 .o-card-foot .o-stepper output { min-width: 1.6rem; font-size: .98rem; }
+
+/* No footer (signed in): a little room under the last section on big screens. */
+@media (min-width: 768px) { .o-page-nofoot > main { padding-bottom: 3rem; } }
+
+/* Scrolling meals strip */
+.o-ribbon { position: relative; overflow: hidden; padding-block: clamp(1.75rem, 4vw, 2.5rem) .25rem; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.o-ribbon-track { display: flex; gap: 14px; width: max-content; margin: 0; padding: 6px 0 14px; list-style: none; animation: o-ribbon var(--o-ribbon-s, 40s) linear infinite; }
+.o-ribbon:hover .o-ribbon-track, .o-ribbon:focus-within .o-ribbon-track { animation-play-state: paused; }
+@keyframes o-ribbon { to { transform: translateX(calc(-50% - 7px)); } }
+.o-ribbon-item { display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px 8px; border-radius: 999px; background: #fff; box-shadow: var(--o-shadow); color: var(--o-ink); text-decoration: none; white-space: nowrap; transition: transform 200ms var(--o-ease); }
+.o-ribbon-item:hover { transform: translateY(-3px); }
+.o-ribbon-item img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 4px color-mix(in oklab, var(--o-accent) 70%, white); }
+.o-ribbon-item span { display: grid; line-height: 1.25; }
+.o-ribbon-item strong { font-size: .98rem; }
+.o-ribbon-item small { color: var(--o-ink-soft); font-size: .82rem; }
+@media (prefers-reduced-motion: reduce) {
+  .o-ribbon { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .o-ribbon-track { animation: none; padding-inline: 1rem; }
+}
+
+/* Headings in the logo's typeface (Lexend); everything else in Montserrat. */
+:is(.orbit-ui, .adm) :is(h1, h2, h3, .o-split, .o-thin, .o-heavy, .dsh-h, .dsh-t1, .dsh-t2, .dsh-name, .o-card-name, .o-auth-title, .o-week-day, .o-how strong, .o-cat strong, .o-post strong, .o-price, .dsh-total),
+.pd-h, .pd-amt { font-family: var(--font-head), ui-sans-serif, system-ui, sans-serif; }

@@ -17,10 +17,11 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
     : { phase: week.phase, label: `Opens Mon · ${day}` }
   return (
     <CartProvider weekId={week?.id ?? null} canOrder={week?.phase === "open"} currency={s.currency} locale={s.locale}>
-      <div className="orbit-ui o-page">
+      <div className={me ? "orbit-ui o-page o-page-nofoot" : "orbit-ui o-page"}>
         <Header week={status} user={me?.name ?? null} />
         <main>{children}</main>
-        <Footer s={s} />
+        {/* Signed-in customers have the tab bar and their account instead of the footer. */}
+        {me ? null : <Footer s={s} />}
         <Dock tabs={Boolean(me)} />
       </div>
     </CartProvider>

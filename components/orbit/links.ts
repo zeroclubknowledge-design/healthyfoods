@@ -7,6 +7,6 @@ export const NAV_LINKS = [
 export const MORE_LINKS = [
   { href: "/#how", label: "How it works" },
   { href: "/#chef", label: "Chef Beauty" },
-  { href: "/#contact", label: "Contact" },
+  { href: "/#visit", label: "Contact" },
 ]
 

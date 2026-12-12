@@ -38,7 +38,7 @@ export default async function Settings() {
           <div className="grid2"><F k="email" label="Email" v={s.email} type="email" /><F k="address" label="Address" v={s.address} /></div>
 
           <h2 className="h3" style={{ marginTop: "1rem" }}>Founder (home page)</h2>
-          <PhotoField name="founder_photo_url" label="Your photo" value={s.founder_photo_url} folder="founder" />
+          <PhotoField name="founder_photo_url" label="Your profile photo (shows on the home page)" value={s.founder_photo_url} folder="founder" />
           <div className="grid2"><F k="founder_name" label="Name" v={s.founder_name} /><F k="founder_title" label="Title" v={s.founder_title} /></div>
           <F k="founder_bio" label="About you" v={s.founder_bio} area />
           <div className="grid2"><F k="youtube_channel" label="YouTube channel link" v={s.youtube_channel} ph="https://youtube.com/@…" /><F k="instagram" label="Instagram" v={s.instagram} ph="@chefbeauty" /></div>

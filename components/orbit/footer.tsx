@@ -35,7 +35,7 @@ export function Footer({ s }: { s: Settings }) {
         <div>
           <h3>Pages</h3>
           <ul>
-            {[...NAV_LINKS, ...MORE_LINKS.filter((l) => l.href !== "/#contact")].map((link) => (
+            {[...NAV_LINKS, ...MORE_LINKS.filter((l) => l.href !== "/#visit")].map((link) => (
               <li key={link.href}><Link href={link.href}>{link.label}</Link></li>
             ))}
           </ul>

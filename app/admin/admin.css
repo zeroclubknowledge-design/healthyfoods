@@ -1,5 +1,5 @@
 /* Dashboard navigation: on phones a slim bar opening the shop's side drawer; from 1024px a fixed sidebar in the same style. */
-.adm { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; background: var(--o-bg); font-family: var(--font-outfit), ui-sans-serif, system-ui, sans-serif; }
+.adm { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; background: var(--o-bg); font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif; }
 .adm-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: .75rem; height: 60px; padding: 0 .6rem 0 1rem; background: color-mix(in oklab, var(--o-bg) 88%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--o-line); }
 .adm-logo { display: block; flex: none; } .adm-logo img { display: block; height: 38px; width: auto; }
 .adm-here { flex: 1; min-width: 0; text-align: right; font-weight: 600; color: var(--o-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

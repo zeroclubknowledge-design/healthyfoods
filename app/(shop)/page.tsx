@@ -3,6 +3,7 @@ import Link from "next/link"
 import "../phone-demo.css"
 import { Icon, type IconName } from "@/components/icons"
 import { Arcs } from "@/components/orbit/Arcs"
+import { FoodRibbon } from "@/components/orbit/food-ribbon"
 import { HomeHero } from "@/components/orbit/home-hero"
 import { PhoneDemo } from "@/components/orbit/phone-demo"
 import { PlateCard } from "@/components/orbit/plate-card"
@@ -15,7 +16,9 @@ import { pastel, sectionTitle, splitName, toPlateCard } from "@/lib/plates"
 import { getSettings, socialLinks } from "@/lib/settings"
 import { STOCK_FOOD } from "@/lib/stock"
 import { formatDay } from "@/lib/week"
-import { youtubeEmbed, youtubeId, youtubeThumb } from "@/lib/youtube"
+import { arcPath } from "@/components/orbit/geometry"
+
+const CHEF_ARC = arcPath(110, 250, 200, 250, 190, 52)
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings()
@@ -23,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const [s, week, showcase, episodes, posts] = await Promise.all([getSettings(), getCurrentWeek(), getShowcaseMeals(10), getEpisodes(4), getPosts(3)])
+  const [s, week, showcase, episodes, posts] = await Promise.all([getSettings(), getCurrentWeek(), getShowcaseMeals(24), getEpisodes(4), getPosts(3)])
   const money = (m: number) => formatMoney(m, s.currency, s.locale)
   const chef = s.founder_name || "Chef Beauty"
   const cookDay = week ? formatDay(week.cook_date, s.locale) : "Saturday"
@@ -45,12 +48,12 @@ export default async function Home() {
   const demoTotal = money(pool.length >= 2 ? pool[0].price + pool[1].price : 830000)
 
   const meals = week?.meals ?? []
+  // The strip above "How it works": this week's meals first, then the rest of the kitchen's meals, all with photos.
+  const ribbon = [...meals, ...showcase].filter((m, i, all) => m.photo_url && all.findIndex((x) => x.id === m.id) === i).slice(0, 16)
   const categories = [...new Set(meals.map((m) => m.category || "Meals"))]
   const cards = meals.slice(0, 8).map((m, i) => toPlateCard(m, i, s.currency, s.locale))
 
   const live = episodes.find((e) => e.is_live)
-  const feature = live ?? episodes[0]
-  const featureId = feature ? youtubeId(feature.youtube_url) : null
   const socials = socialLinks(s)
   const address = s.address.trim()
 
@@ -73,6 +76,8 @@ export default async function Home() {
       )}
 
       <div className="o-shell"><WeekBanner week={week} timezone={s.timezone} locale={s.locale} /></div>
+
+      <FoodRibbon meals={ribbon} onMenu={new Set(meals.map((m) => m.id))} currency={s.currency} locale={s.locale} />
 
       <HowItWorks />
 
@@ -141,21 +146,24 @@ export default async function Home() {
       <section id="chef" className="o-section o-rel" aria-labelledby="home-chef" style={{ scrollMarginTop: 90 }}>
         <div className="o-shell">
           <div className="o-chef o-glass">
+            {/* Chef Beauty's portrait: the photo from Settings, or a placeholder until one is uploaded. */}
             <div className="o-chef-media">
-              {live && featureId ? (
-                <div className="o-tv-screen"><iframe src={youtubeEmbed(featureId)} title={feature!.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen loading="lazy" /></div>
-              ) : s.founder_photo_url ? (
-                <img className="o-chef-photo" src={s.founder_photo_url} alt={chef} loading="lazy" />
-              ) : feature && featureId ? (
-                <Link href={`/watch/${feature.id}`} className="o-tv-card" style={{ padding: 0 }}>
-                  <span className="o-tv-thumb"><img src={youtubeThumb(featureId)} alt="" loading="lazy" /><span className="o-tv-play" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg></span></span>
-                </Link>
-              ) : (
-                <div className="o-chef-collage" aria-hidden="true">{demoFoods.map((f, i) => <img key={i} src={f.photo} alt="" loading="lazy" />)}</div>
-              )}
+              <div className="o-chef-frame" style={{ "--o-accent": pastel(2) } as React.CSSProperties}>
+                <svg className="o-chef-arc" viewBox="0 0 400 500" aria-hidden="true"><path d={CHEF_ARC} /></svg>
+                {s.founder_photo_url ? (
+                  <img className="o-chef-photo" src={s.founder_photo_url} alt={chef} loading="lazy" />
+                ) : (
+                  <div className="o-chef-empty" role="img" aria-label={chef}>
+                    <Icon name="ChefHat" size={72} />
+                    <strong>{chef}</strong>
+                    <span>{s.founder_title || "Founder, Healthy Foods"}</span>
+                  </div>
+                )}
+                {live ? <Link href="/watch" className="o-chef-live"><span className="o-live"><i /> Live now</span> Watch</Link> : null}
+              </div>
             </div>
             <div>
-              {live ? <span className="o-live"><i /> Live now</span> : <small className="o-eyebrow-t">Meet the founder</small>}
+              <small className="o-eyebrow-t">Meet the founder</small>
               <h2 id="home-chef" className="o-split o-split-lg" style={{ marginTop: 8 }}><span className="o-thin">Follow</span><span className="o-heavy">{chef}</span></h2>
               {s.founder_title ? <p style={{ fontWeight: 600, margin: "10px 0 0" }}>{s.founder_title}</p> : null}
               {s.founder_bio ? <p className="o-lede" style={{ marginTop: 8 }}>{s.founder_bio}</p> : null}

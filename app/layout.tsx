@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next"
-import { Outfit } from "next/font/google"
+import { Lexend, Montserrat } from "next/font/google"
 import "./globals.css"
 
-const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit", display: "swap", weight: ["200", "300", "400", "500", "600", "700", "800"] })
+// Body text: Montserrat. Headings: Lexend, the closest match to the lettering in the Healthy Foods logo. Both are variable fonts (one file each).
+const body = Montserrat({ subsets: ["latin"], variable: "--font-body", display: "swap" })
+const head = Lexend({ subsets: ["latin"], variable: "--font-head", display: "swap" })
 
 export const metadata: Metadata = {
   title: { default: "Healthy Foods — fresh meals every Saturday", template: "%s · Healthy Foods" },
@@ -14,7 +16,7 @@ export const viewport: Viewport = { themeColor: "#f7f8f4", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={outfit.variable}>
+    <html lang="en" className={`${body.variable} ${head.variable}`}>
       <body>{children}</body>
     </html>
   )
