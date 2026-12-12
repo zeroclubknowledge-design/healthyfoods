@@ -35,3 +35,12 @@ test("money", () => {
   assert.equal(parseMoney("abc"), null)
   assert.match(formatMoney(450000), /4,500/)
 })
+
+test("Vercel uses the Supabase transaction pooler", async () => {
+  const { runtimeDatabaseUrl } = await import("../lib/db-url")
+  const session = "postgresql://postgres.abc:pw@aws-0-eu-west-1.pooler.supabase.com:5432/postgres"
+  assert.match(runtimeDatabaseUrl(session, true), /pooler\.supabase\.com:6543\//)
+  assert.equal(runtimeDatabaseUrl(session, false), session)
+  const local = "postgresql://postgres:postgres@localhost:5432/healthyfoods"
+  assert.equal(runtimeDatabaseUrl(local, true), local)
+})
