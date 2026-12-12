@@ -15,7 +15,10 @@ function create() {
   // prepare: false is required by the transaction pooler.
   return postgres(runtimeDatabaseUrl(url, serverless), {
     types: { int8 }, prepare: false,
-    max: serverless ? 2 : 8, idle_timeout: serverless ? 5 : 20, connect_timeout: 15, onnotice: () => {},
+    // Enough connections that a page's parallel queries never queue on one connection: Supabase's
+    // transaction pooler does not answer queries that are pipelined on a single connection.
+    // (These are pooler clients; the pooler shares a few real database connections between them.)
+    max: 12, idle_timeout: serverless ? 5 : 20, connect_timeout: 15, onnotice: () => {},
   })
 }
 
