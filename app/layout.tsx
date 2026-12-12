@@ -1,43 +1,21 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import { getStoreSettings } from "@/features/storefront/lib/data/menu";
+import type { Metadata, Viewport } from "next"
+import { Outfit } from "next/font/google"
+import "./globals.css"
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit", display: "swap", weight: ["200", "300", "400", "500", "600", "700", "800"] })
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-export async function generateMetadata(): Promise<Metadata> {
-  const settings = await getStoreSettings().catch(() => null);
-  const name = String(settings?.name || "").trim() || "Healthy Foods";
-  return {
-    title: name,
-    description: settings?.tagline || settings?.heroHeadline || `Order from ${name}`,
-    icons: {
-      icon: "/brand/healthy-foods-icon.png",
-      apple: "/brand/apple-icon.png",
-    },
-  };
+export const metadata: Metadata = {
+  title: { default: "Healthy Foods — fresh meals every Saturday", template: "%s · Healthy Foods" },
+  description: "Book fresh, home-cooked meals Monday to Friday. Chef Beauty cooks them on Saturday and we bring them to you.",
+  icons: { icon: "/brand/healthy-foods-icon.png", apple: "/brand/apple-icon.png" },
 }
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: "#f7f8f4", width: "device-width", initialScale: 1, viewportFit: "cover" }
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen bg-background font-sans`}
-      >
-        <main>{children}</main>
-      </body>
+    <html lang="en" className={outfit.variable}>
+      <body>{children}</body>
     </html>
-  );
+  )
 }
