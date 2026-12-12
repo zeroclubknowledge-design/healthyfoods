@@ -5,8 +5,8 @@ import { ConfirmDialogHost } from "@/features/dashboard/components/ConfirmDialog
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Openfront Dashboard",
-  description: "Admin interface for Openfront",
+  title: "Healthyfoods Dashboard",
+  description: "Admin dashboard for Healthy Foods",
 };
 
 export default function DashboardLayout({

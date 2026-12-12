@@ -365,7 +365,7 @@ export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
           <OnboardingCards
             steps={[{
               href: '#onboarding',
-              title: 'Welcome to Openfront Restaurant',
+              title: 'Welcome to Healthy Foods',
               description: 'Your restaurant is empty. Click get started to configure your menu with items, categories, and modifiers.',
             }]}
             onboardingStatus={user?.onboardingStatus}

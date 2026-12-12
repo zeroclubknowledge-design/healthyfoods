@@ -51,13 +51,18 @@ export async function getServerGraphQLTarget(
   sourceHeaders?: { get(name: string): string | null } | null,
 ): Promise<{ endpoint: string; fetch?: typeof fetch }> {
   if (typeof window === 'undefined') {
+    let headersList = sourceHeaders ?? null;
+    if (!headersList) {
+      try { headersList = await headers(); } catch { headersList = null; }
+    }
+    // Serverless (Vercel): run the query in this process instead of calling the site over the internet.
+    const { useInProcessGraphql, createInProcessGraphqlFetch, IN_PROCESS_GRAPHQL_ENDPOINT } = await import('@/features/keystone/lib/in-process-graphql');
+    if (useInProcessGraphql()) {
+      return { endpoint: IN_PROCESS_GRAPHQL_ENDPOINT, fetch: createInProcessGraphqlFetch(headersList, await getGraphQLEndpoint()) };
+    }
     const { internalGraphqlEndpoint, createInternalGraphqlFetch, clientSourceFromHeaders } = await import('@/features/keystone/lib/internal-origin');
     const endpoint = internalGraphqlEndpoint();
     if (endpoint) {
-      let headersList = sourceHeaders ?? null;
-      if (!headersList) {
-        try { headersList = await headers(); } catch { headersList = null; }
-      }
       return { endpoint, fetch: createInternalGraphqlFetch(clientSourceFromHeaders(headersList), endpoint) };
     }
   }

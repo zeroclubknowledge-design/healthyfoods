@@ -132,10 +132,14 @@ const TABS = [
 ]
 const DOCK_HREFS = new Set(TABS.map((tab) => tab.href))
 
-/** Phones only: the menu fixed to the bottom of the screen, with the order bar joined to its top once the cart has items. */
-export function Dock() {
+/**
+ * Phones only: the menu fixed to the bottom of the screen, with the order bar joined to its top once the cart has items.
+ * Signed-out visitors get only the order bar (when they have items); the tab bar is for signed-in customers.
+ */
+export function Dock({ tabs = true }: { tabs?: boolean }) {
   const pathname = usePathname() || "/"
   const { count, total, open } = useOrbitCart()
+  if (!tabs && count === 0) return null
   return (
     <div className="o-dock">
       {count > 0 ? (
@@ -146,7 +150,7 @@ export function Dock() {
           <b>{total}</b>
         </button>
       ) : null}
-      <nav className="o-tabbar" aria-label="Main pages">
+      {tabs ? <nav className="o-tabbar" aria-label="Main pages">
         {TABS.map((tab) => (
           <Link key={tab.href} href={tab.href} className="o-tab" aria-current={tab.on(pathname) ? "page" : undefined}>
             <span className="o-tab-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{tab.icon}</svg></span>
@@ -157,7 +161,7 @@ export function Dock() {
           <span className="o-tab-ico"><Bag />{count ? <span className="o-badge" aria-hidden="true">{count > 99 ? "99+" : count}</span> : null}</span>
           Cart
         </button>
-      </nav>
+      </nav> : null}
     </div>
   )
 }

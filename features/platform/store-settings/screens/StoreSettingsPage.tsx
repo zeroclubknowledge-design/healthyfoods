@@ -198,7 +198,7 @@ export function StoreSettingsPage({ initialSettings }: { initialSettings: StoreS
   const [error, setError] = useState<string | null>(null)
 
   const [form, setForm] = useState({
-    name: initialSettings?.name || 'Openfront Restaurant',
+    name: initialSettings?.name || 'Healthy Foods',
     tagline: initialSettings?.tagline || '',
     logoIcon: initialSettings?.logoIcon || LOGO_ICONS[0].lightSvg,
     logoColor: normalizeStoreLogoColor(initialSettings?.logoColor),

@@ -6,6 +6,7 @@ import { getServiceStatus } from "@/features/storefront/lib/store-hours-display"
 import { storeOwnMark } from "@/features/storefront/lib/store-mark"
 import StorefrontServer from "@/features/storefront/screens/StorefrontServer"
 import { getCurrentWeek } from "@/features/storefront/lib/data/weekly"
+import { getUser } from "@/features/storefront/lib/data/user"
 import { formatCookDay } from "@/features/lib/weekly-menu"
 import type { MenuItem } from "@/features/storefront/lib/store-data"
 import { OrbitCartProvider, type OrbitCart } from "./cart"
@@ -17,12 +18,15 @@ import "./orbit.css"
 
 /** Every Dish Orbit page sits in this: the new header, the cart drawer, and the new footer. */
 export async function OrbitShell({ children, chrome = true }: { children: React.ReactNode; chrome?: boolean }) {
-  const [settings, cart, items, currentWeek] = await Promise.all([
+  const [settings, cart, items, currentWeek, user] = await Promise.all([
     getStoreSettings(),
     retrieveCart().catch(() => null),
     getMenuItems().catch(() => [] as MenuItem[]),
     getCurrentWeek().catch(() => null),
+    getUser().catch(() => null),
   ])
+  // Signed-in customers get the bottom tab bar (phones) and no footer; visitors get the footer instead.
+  const signedIn = Boolean(user)
   const name = String(settings?.name || "Healthy Foods").trim()
   const money = getCurrencyConfig(settings)
   const timezone = settings?.timezone || "America/New_York"
@@ -43,13 +47,13 @@ export async function OrbitShell({ children, chrome = true }: { children: React.
   return (
     <StorefrontServer prefetchUser prefetchCart prefetchStoreSettings prefetchMenuCategories>
       <OrbitCartProvider cart={cart as OrbitCart} money={money} plates={plates}>
-        <div className="orbit-ui o-page">
+        <div className={"orbit-ui o-page" + (chrome && signedIn ? " o-page-nofoot" : "")}>
           {chrome ? (
             <Header name={name} mark={mark} hue={settings?.logoColor} banner={settings?.promoBanner} hours={settings?.hours} timezone={timezone} locale={money.locale} status={status} week={week} />
           ) : null}
           <main>{children}</main>
-          {chrome ? <Footer settings={settings} name={name} mark={mark} locale={money.locale} /> : null}
-          {chrome ? <Dock /> : null}
+          {chrome && !signedIn ? <Footer settings={settings} name={name} mark={mark} locale={money.locale} /> : null}
+          {chrome ? <Dock tabs={signedIn} /> : null}
         </div>
       </OrbitCartProvider>
     </StorefrontServer>

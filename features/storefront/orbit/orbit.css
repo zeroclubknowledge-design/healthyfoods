@@ -278,6 +278,12 @@
   .o-dock-cart + .o-tabbar { border-top-color: transparent; }
   .o-page:has(.o-dock) { --o-dock: calc(62px + env(safe-area-inset-bottom)); }
   .o-page:has(.o-dock-cart) { --o-dock: calc(114px + env(safe-area-inset-bottom)); }
+  /* Order bar on its own (signed-out visitors): it sits at the very bottom, rounded, above the home indicator. */
+  .o-page:has(.o-dock-cart):not(:has(.o-tabbar)) { --o-dock: calc(76px + env(safe-area-inset-bottom)); }
+  .o-dock:not(:has(.o-tabbar)) { left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .o-dock:not(:has(.o-tabbar)) .o-dock-cart { border-radius: 999px; height: 56px; padding: 0 1.25rem; box-shadow: 0 16px 36px -14px rgba(29,42,36,.55); }
+  /* No footer (signed in): keep the last content clear of the tab bar. */
+  .o-page-nofoot > main { padding-bottom: var(--o-dock, 0px); }
   /* The bottom menu carries the cart and the main pages on a phone; the header keeps the brand and the list of other pages. */
   .o-header .o-cart-btn, .o-drawer a[data-in-dock] { display: none !important; }
 }
@@ -551,5 +557,51 @@
 .o-tv-teaser .o-tv-card:hover { background: color-mix(in oklab, var(--o-ink) 6%, transparent); }
 .o-tv-teaser .o-tv-card span.o-tv-ep { color: var(--o-ink-soft); }
 
-/* Account sign-in: the two-panel card gets room on desktop and stays centred. */
-.o-acct-login { width: 100%; max-width: 64rem; margin-inline: auto; }
+/* Account sign-in / create account: one heading, a switch, one form. Phones get the form alone;
+   wider screens add the brand panel beside it. */
+.o-acct-login { position: relative; isolation: isolate; padding: clamp(1.25rem, 4vw, 3.5rem) 1rem clamp(2.5rem, 6vw, 4.5rem);
+  background: radial-gradient(60% 50% at 100% 0%, color-mix(in oklab, var(--o-green) 13%, transparent), transparent 70%),
+              radial-gradient(55% 45% at 0% 100%, color-mix(in oklab, var(--o-red) 9%, transparent), transparent 70%), var(--o-bg); }
+.o-auth { width: 100%; max-width: 28rem; margin-inline: auto; }
+.o-auth-brand { display: none; }
+.o-auth-panel { padding: 1.75rem 1.35rem 1.5rem; border-radius: 28px; background: #fff; box-shadow: 0 1px 0 rgba(53,56,61,.04), 0 24px 60px -28px rgba(53,56,61,.35); }
+.o-auth-title { margin: 0; font-size: clamp(1.75rem, 7vw, 2.15rem); font-weight: 800; line-height: 1.05; letter-spacing: -0.03em; color: var(--o-ink); text-wrap: balance; }
+.o-auth-lede { margin: 0.5rem 0 0; font-size: 0.98rem; line-height: 1.5; color: color-mix(in oklab, var(--o-ink) 68%, transparent); text-wrap: pretty; }
+.o-auth-switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 1.5rem 0 1.25rem; padding: 4px; border-radius: 999px; background: color-mix(in oklab, var(--o-ink) 6%, transparent); }
+.o-auth-switch::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: #fff; box-shadow: 0 2px 8px -2px rgba(53,56,61,.25); transition: transform 260ms cubic-bezier(.23,1,.32,1); }
+.o-auth[data-view="signup"] .o-auth-switch::before { transform: translateX(100%); }
+.o-auth-switch button { position: relative; z-index: 1; height: 42px; border: 0; background: none; font: inherit; font-size: 0.95rem; font-weight: 600; color: color-mix(in oklab, var(--o-ink) 60%, transparent); cursor: pointer; border-radius: 999px; transition: color 200ms; }
+.o-auth-switch button[aria-selected="true"] { color: var(--o-ink); }
+.o-auth-switch button:focus-visible { outline: 2px solid var(--o-ink); outline-offset: 2px; }
+.o-auth-form { display: grid; gap: 0.95rem; animation: o-auth-in 260ms cubic-bezier(.23,1,.32,1) both; }
+@keyframes o-auth-in { from { opacity: 0; transform: translateY(6px); } }
+.o-auth-field label { display: block; margin: 0 0 0.4rem 0.15rem; font-size: 0.85rem; font-weight: 600; color: var(--o-ink); }
+.o-auth-field input { width: 100%; height: 52px; padding: 0 1rem; border: 1.5px solid color-mix(in oklab, var(--o-ink) 12%, transparent); border-radius: 14px; background: #fbfbf9; font: inherit; font-size: 16px; color: var(--o-ink); transition: border-color 160ms, box-shadow 160ms, background 160ms; }
+.o-auth-field input::placeholder { color: color-mix(in oklab, var(--o-ink) 38%, transparent); }
+.o-auth-field input:focus { outline: none; background: #fff; border-color: var(--o-green); box-shadow: 0 0 0 4px color-mix(in oklab, var(--o-green) 16%, transparent); }
+.o-auth-pass { position: relative; }
+.o-auth-pass input { padding-right: 3.25rem; }
+.o-auth-pass button { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; color: color-mix(in oklab, var(--o-ink) 55%, transparent); cursor: pointer; }
+.o-auth-pass button svg { width: 20px; height: 20px; }
+.o-auth-pass button:focus-visible { outline: 2px solid var(--o-ink); }
+.o-auth-error { margin: 0; padding: 0.7rem 0.9rem; border-radius: 12px; background: color-mix(in oklab, var(--o-red) 8%, white); color: var(--o-red-deep, #b30008); font-size: 0.9rem; font-weight: 500; }
+.o-auth-submit { height: 54px; margin-top: 0.35rem; border: 0; border-radius: 999px; background: var(--o-red); color: #fff; font: inherit; font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; cursor: pointer; box-shadow: 0 14px 28px -14px color-mix(in oklab, var(--o-red) 75%, transparent); transition: transform 160ms cubic-bezier(.23,1,.32,1), background 160ms; }
+.o-auth-submit:hover { background: var(--o-red-deep, #c10009); }
+.o-auth-submit:active { transform: scale(0.98); }
+.o-auth-submit:disabled { opacity: 0.7; cursor: progress; }
+.o-auth-submit:focus-visible { outline: 2px solid var(--o-ink); outline-offset: 3px; }
+.o-auth-guest { margin: 1.35rem 0 0; padding-top: 1.1rem; border-top: 1px solid color-mix(in oklab, var(--o-ink) 8%, transparent); font-size: 0.9rem; line-height: 1.5; text-align: center; color: color-mix(in oklab, var(--o-ink) 64%, transparent); }
+.o-auth-guest a { display: inline-block; margin-top: 0.15rem; font-weight: 700; color: var(--o-green-deep, #128a00); text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 900px) {
+  .o-auth { max-width: 60rem; display: grid; grid-template-columns: 1fr 1fr; border-radius: 32px; overflow: hidden; background: #fff; box-shadow: 0 30px 80px -36px rgba(53,56,61,.4); }
+  .o-auth-brand { display: flex; flex-direction: column; justify-content: center; gap: 2rem; padding: 3.5rem 3rem; background: radial-gradient(90% 70% at 0% 0%, #fff 0%, transparent 70%), linear-gradient(160deg, color-mix(in oklab, var(--o-green) 14%, white), color-mix(in oklab, var(--o-red) 7%, white)); }
+  .o-auth-logo { width: 190px; height: auto; }
+  .o-auth-tagline { margin: 0; font-size: 2.1rem; line-height: 1.1; letter-spacing: -0.03em; font-weight: 300; color: var(--o-ink); }
+  .o-auth-tagline b { font-weight: 800; color: var(--o-red); }
+  .o-auth-brand ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.85rem; }
+  .o-auth-brand li { display: flex; align-items: center; gap: 0.7rem; font-size: 0.98rem; font-weight: 500; color: var(--o-ink); }
+  .o-auth-brand li span { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--o-green); color: #fff; }
+  .o-auth-brand li svg { width: 15px; height: 15px; }
+  .o-auth-panel { padding: 3.25rem 3rem; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .o-auth-switch::before, .o-auth-form { transition: none; animation: none; } }

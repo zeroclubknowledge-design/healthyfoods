@@ -83,7 +83,7 @@ export function useOnboardingApi({
     const storeInfo = data.storeInfo;
     if (!storeInfo) return;
 
-    const storeName = storeInfo.name || 'Openfront Restaurant';
+    const storeName = storeInfo.name || 'Healthy Foods';
     setItemLoading('storeInfo', storeName);
 
     try {
