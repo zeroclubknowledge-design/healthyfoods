@@ -11,7 +11,7 @@ export type AuthState = { error?: string; email?: string; name?: string; phone?:
 const str = (form: FormData, key: string) => String(form.get(key) ?? "").trim()
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 /** Only go back to a page on this site. */
-const back = (form: FormData) => { const n = str(form, "next"); return n.startsWith("/") && !n.startsWith("//") ? n : "/account" }
+const back = (form: FormData) => { const n = str(form, "next"); return n.startsWith("/") && !n.startsWith("//") ? n : "/blog" }
 
 export async function signIn(_prev: AuthState, form: FormData): Promise<AuthState> {
   const email = str(form, "email").toLowerCase()

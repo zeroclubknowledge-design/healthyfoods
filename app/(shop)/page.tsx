@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import { plainText, renderRich, renderRichInline } from "@/lib/rich"
 import Link from "next/link"
+import { redirect } from "next/navigation"
+import { currentCustomer } from "@/lib/customer"
 import "../phone-demo.css"
 import { Icon, type IconName } from "@/components/icons"
 import { Arcs } from "@/components/orbit/Arcs"
@@ -27,6 +29,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
+  // The landing page is for visitors. Signed-in customers start on the Blog.
+  if (await currentCustomer()) redirect("/blog")
   const [s, week, showcase, episodes, posts] = await Promise.all([getSettings(), getCurrentWeek(), getShowcaseMeals(24), getEpisodes(4), getPosts(3)])
   const money = (m: number) => formatMoney(m, s.currency, s.locale)
   const chef = s.founder_name || "Chef Beauty"

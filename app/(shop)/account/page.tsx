@@ -17,7 +17,7 @@ const STATUS: Record<string, string> = { new: "Received", confirmed: "Confirmed"
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ view?: string; next?: string }> }) {
   const [{ view, next }, customer] = await Promise.all([searchParams, currentCustomer()])
   if (!customer) {
-    const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/account"
+    const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/blog"
     return (
       <section className="o-section o-rel" style={{ paddingTop: "clamp(1.5rem, 5vw, 3rem)" }}>
         <Arcs variant="page" />
