@@ -6,7 +6,7 @@ import { Avatar } from "./orbit/avatar"
 import { saveProfile, type ProfileState } from "@/lib/customer-actions"
 
 /** Profile photo and details. The photo uploads as soon as it is picked; Save stores everything. */
-export function ProfileForm({ me }: { me: { name: string; phone: string; address: string; photo_url: string } }) {
+export function ProfileForm({ me, inDrawer = false }: { me: { name: string; email?: string; phone: string; address: string; photo_url: string }; inDrawer?: boolean }) {
   const [state, action, pending] = useActionState<ProfileState, FormData>(saveProfile, {})
   const [photo, setPhoto] = useState(me.photo_url)
   const [busy, setBusy] = useState(false)
@@ -31,10 +31,11 @@ export function ProfileForm({ me }: { me: { name: string; phone: string; address
   }
 
   return (
-    <form action={action} className="o-profile o-glass">
+    <form action={action} className={inDrawer ? "o-profile o-profile-drawer" : "o-profile o-glass"}>
       <input type="hidden" name="photo_url" value={photo} />
       <div className="o-profile-photo">
-        <Avatar name={me.name} photo={photo} size={88} />
+        <Avatar name={me.name} photo={photo} size={inDrawer ? 104 : 88} />
+        {inDrawer ? <div className="o-profile-who"><strong>{me.name}</strong>{me.email ? <small>{me.email}</small> : null}</div> : null}
         <div style={{ display: "grid", gap: 8, justifyItems: "start" }}>
           <button type="button" className="o-btn o-btn-ghost" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Uploading…" : photo ? "Change photo" : "Add a profile photo"}</button>
           {photo ? <button type="button" className="o-remove" onClick={() => setPhoto("")}>Remove photo</button> : null}

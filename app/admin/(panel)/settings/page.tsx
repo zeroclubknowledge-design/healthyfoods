@@ -1,4 +1,6 @@
 import type { Metadata } from "next"
+import { RichEditor } from "@/components/admin/rich-editor"
+import { renderRich } from "@/lib/rich"
 import { ActionForm, PhotoField } from "@/components/admin/forms"
 import { changePassword, saveSettings } from "@/lib/admin-actions"
 import { toMajor } from "@/lib/money"
@@ -9,7 +11,7 @@ export const metadata: Metadata = { title: "Settings" }
 const F = ({ k, label, v, hint, area, ph, type }: { k: string; label: string; v: string | number; hint?: string; area?: boolean; ph?: string; type?: string }) => (
   <div className="field">
     <label htmlFor={k}>{label}{hint && <span className="hint"> ({hint})</span>}</label>
-    {area ? <textarea id={k} name={k} defaultValue={String(v)} placeholder={ph} /> : <input id={k} name={k} type={type ?? "text"} defaultValue={String(v)} placeholder={ph} />}
+    {area ? <RichEditor compact name={k} label={label} initial={renderRich(String(v))} placeholder={ph} /> : <input id={k} name={k} type={type ?? "text"} defaultValue={String(v)} placeholder={ph} />}
   </div>
 )
 

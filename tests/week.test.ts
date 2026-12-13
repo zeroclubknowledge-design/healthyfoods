@@ -53,3 +53,17 @@ test("profile photos must be ones the app stored", async () => {
   assert.equal(isOwnPhoto("https://example.com/me.jpg", "avatars"), false)
   assert.equal(isOwnPhoto("/api/media/avatars/../secret.jpg", "avatars"), false)
 })
+
+test("formatted text keeps the editor's styles and drops anything unsafe", async () => {
+  const { cleanRich, renderRich, renderRichInline, plainText } = await import("../lib/rich")
+  const ok = '<h2 class="al-center"><span class="c-orange">Eating</span> well</h2><p class="note"><strong><mark>Fresh</mark></strong> <u class="wavy">water</u></p><ol><li>One</li></ol><hr>'
+  assert.equal(cleanRich(ok), ok.replace("<hr>", "<hr />"))
+  const bad = cleanRich('<p onclick="x()">Hi<script>alert(1)</script><img src=x onerror=alert(1)><span class="evil c-red" style="position:fixed">red</span><a href="javascript:alert(1)">link</a><iframe src="//x"></iframe></p>')
+  assert.ok(!/script|onerror|onclick|javascript|iframe|img|style=|evil/.test(bad), bad)
+  assert.match(bad, /<span class="c-red">red<\/span>/)
+  assert.equal(cleanRich("<p><br></p>"), "")
+  assert.equal(renderRich("Line one\nLine two\n\n<b>x</b>"), "<p>Line one<br>Line two</p><p>&lt;b&gt;x&lt;/b&gt;</p>")
+  assert.match(renderRich("## Old post\n**bold**", "markdown"), /<h2>Old post<\/h2>[\s\S]*<strong>bold<\/strong>/)
+  assert.equal(renderRichInline("<h2>Title</h2><ul><li>a</li><li><strong>b</strong></li></ul>"), "Title a <strong>b</strong>")
+  assert.equal(plainText("<p>Rice &amp; beans</p><p>Fresh</p>"), "Rice & beans Fresh")
+})

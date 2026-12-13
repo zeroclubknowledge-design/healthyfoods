@@ -10,10 +10,11 @@ import { Brand } from "./brand"
 import { Icon, type IconName } from "../icons"
 import { Avatar } from "./avatar"
 import { signOut } from "@/lib/customer-actions"
+import { ProfileForm } from "../profile-form"
 
 export type WeekStatus = { phase: "open" | "upcoming" | "closed" | "none"; label: string }
 
-export type HeaderUser = { name: string; email: string; photo: string; unread: number }
+export type HeaderUser = { name: string; email: string; photo: string; phone: string; address: string; unread: number }
 
 /** The bell: how many notifications are waiting. Checked on every page change and once a minute. */
 function Bell({ initial }: { initial: number }) {
@@ -72,7 +73,7 @@ export function Header({ week, user }: { week: WeekStatus; user: HeaderUser | nu
             <>
               {/* Signed in: the bell, then your photo, which opens the menu. */}
               <Bell initial={user.unread} />
-              <button type="button" className="o-me-btn" aria-label={`Menu for ${user.name}`} aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
+              <button type="button" className="o-me-btn" aria-label="Your profile" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
                 <Avatar name={user.name} photo={user.photo} size={38} />
               </button>
             </>
@@ -86,25 +87,28 @@ export function Header({ week, user }: { week: WeekStatus; user: HeaderUser | nu
       {menuOpen ? createPortal(
         <>
           <div className="o-drawer-backdrop" onClick={() => setMenuOpen(false)} aria-hidden="true" />
-          <div className="o-drawer orbit-ui" role="dialog" aria-modal="true" aria-label="Pages">
+          <div className="o-drawer orbit-ui" role="dialog" aria-modal="true" aria-label={user ? "Your profile" : "Pages"}>
             <div className="o-drawer-head">
-              {user ? (
-                <Link href="/account" className="o-me" onClick={() => setMenuOpen(false)}>
-                  <Avatar name={user.name} photo={user.photo} size={52} />
-                  <span><strong>{user.name}</strong><small>{user.email}</small></span>
-                </Link>
-              ) : <p className="o-split o-split-md"><span className="o-thin">Find</span><span className="o-heavy">Your way</span></p>}
+              {user
+                ? <p className="o-split o-split-md"><span className="o-thin">Your</span><span className="o-heavy">Profile</span></p>
+                : <p className="o-split o-split-md"><span className="o-thin">Find</span><span className="o-heavy">Your way</span></p>}
               <button type="button" className="o-icon-btn" onClick={() => setMenuOpen(false)} aria-label="Close" autoFocus>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
               </button>
             </div>
+            {user ? (
+              <div className="o-drawer-body">
+                <ProfileForm me={{ name: user.name, email: user.email, phone: user.phone, address: user.address, photo_url: user.photo }} inDrawer />
+              </div>
+            ) : (
             <nav className="o-drawer-body" aria-label="All pages">
-              {[...NAV_LINKS, ...MORE_LINKS, ...(user ? [{ href: "/notifications", label: "Notifications" }, { href: "/account", label: "Your account" }] : [{ href: "/account", label: "Sign in / Sign up" }])].map((link) => (
-                <Link key={link.href} href={link.href} data-in-dock={user && link.href !== "/account" && DOCK_HREFS.has(link.href) ? "true" : undefined} onClick={() => setMenuOpen(false)} style={{ display: "flex", alignItems: "center", minHeight: 52, fontSize: 20, fontWeight: 600, color: "var(--o-ink)", textDecoration: "none", borderBottom: "1px solid var(--o-line)" }}>
+              {[...NAV_LINKS, ...MORE_LINKS, { href: "/account", label: "Sign in / Sign up" }].map((link) => (
+                <Link key={link.href} href={link.href} onClick={() => setMenuOpen(false)} style={{ display: "flex", alignItems: "center", minHeight: 52, fontSize: 20, fontWeight: 600, color: "var(--o-ink)", textDecoration: "none", borderBottom: "1px solid var(--o-line)" }}>
                   {link.label}
                 </Link>
               ))}
             </nav>
+            )}
             {user ? <div className="o-drawer-foot"><form action={signOut}><button className="o-btn o-btn-ghost o-btn-wide">Sign out</button></form></div> : null}
           </div>
         </>,
@@ -120,7 +124,6 @@ const TABS: { href: string; label: string; icon: IconName; on: (p: string) => bo
   { href: "/watch", label: "Watch", icon: "Video", on: (p) => p.startsWith("/watch") },
   { href: "/account", label: "Bookings", icon: "Calendar", on: (p) => p.startsWith("/account") || p.startsWith("/order") },
 ]
-const DOCK_HREFS = new Set(TABS.map((t) => t.href))
 
 /**
  * Phones only. Signed-in customers get the bottom tab bar, with the order bar joined to its top once the basket has meals.

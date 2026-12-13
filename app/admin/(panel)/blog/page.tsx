@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { plainText } from "@/lib/rich"
 import type { Metadata } from "next"
 import { sql } from "@/lib/db"
 import type { Post } from "@/lib/data"
@@ -16,7 +17,7 @@ export default async function Blog({ searchParams }: { searchParams: Promise<{ s
           {posts.map((p) => (
             <Link key={p.id} href={`/admin/blog/${p.id}`} className="item">
               {p.cover_url ? <img className="thumb wide" src={p.cover_url} alt="" /> : <span className="thumb wide" />}
-              <span><b>{p.title}</b><span className="meta">{p.excerpt || "No summary"}</span></span>
+              <span><b>{p.title}</b><span className="meta">{plainText(p.excerpt) || "No summary"}</span></span>
               <span className={`chip ${p.published ? "green" : ""}`}>{p.published ? "Published" : "Draft"}</span>
             </Link>
           ))}

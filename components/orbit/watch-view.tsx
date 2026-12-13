@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { renderRich } from "@/lib/rich"
 import { notFound } from "next/navigation"
 import { getCurrentWeek, getEpisode, getEpisodes, getMeal, type Episode } from "@/lib/data"
 import { getSettings } from "@/lib/settings"
@@ -35,7 +36,7 @@ export async function WatchView({ episodeId }: { episodeId?: number }) {
             <div className="o-tv-meta">
               <small>{episode.is_live ? <span className="o-live"><i /> Live now</span> : "Healthy Foods TV"}</small>
               <h2>{episode.title}</h2>
-              {episode.summary ? <p>{episode.summary}</p> : null}
+              {episode.summary ? <div className="o-rich" dangerouslySetInnerHTML={{ __html: renderRich(episode.summary) }} /> : null}
               {ingredients.length ? (
                 <>
                   <h3 style={{ margin: "1.25rem 0 0", fontSize: "1rem", color: "#fff" }}>Ingredients</h3>

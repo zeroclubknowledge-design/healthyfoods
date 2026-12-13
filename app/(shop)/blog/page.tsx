@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { plainText, renderRichInline } from "@/lib/rich"
 import Link from "next/link"
 import { Arcs } from "@/components/orbit/Arcs"
 import { getPosts } from "@/lib/data"
@@ -25,9 +26,9 @@ export default async function BlogPage() {
             {posts.map((p) => (
               <Link key={p.id} href={`/blog/${p.slug}`} className="o-post o-glass">
                 <span className="o-post-cover">{p.cover_url ? <img src={p.cover_url} alt="" loading="lazy" /> : null}</span>
-                <small style={{ paddingInline: ".4rem", color: "var(--o-green-deep)", fontWeight: 600 }}>{date(p.published_at)} · {readingMinutes(p.body)} min read</small>
+                <small style={{ paddingInline: ".4rem", color: "var(--o-green-deep)", fontWeight: 600 }}>{date(p.published_at)} · {readingMinutes(plainText(p.body))} min read</small>
                 <strong>{p.title}</strong>
-                {p.excerpt ? <p>{p.excerpt}</p> : null}
+                {p.excerpt ? <p className="o-rich" dangerouslySetInnerHTML={{ __html: renderRichInline(p.excerpt) }} /> : null}
               </Link>
             ))}
           </div>

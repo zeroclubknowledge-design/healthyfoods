@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { renderRich } from "@/lib/rich"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Icon, type IconName } from "@/components/icons"
@@ -35,7 +36,7 @@ export default async function NotificationsPage() {
                   <Icon name={ICONS[n.kind] ?? "Bell"} size={28} />
                   <div style={{ minWidth: 0 }}>
                     <strong>{n.title}</strong>
-                    {n.body ? <p>{n.body}</p> : null}
+                    {n.body ? <div className="o-rich" dangerouslySetInnerHTML={{ __html: renderRich(n.body) }} /> : null}
                     <small>{when(n.created_at)}</small>
                   </div>
                   {n.unread ? <span className="o-note-dot" aria-label="New" /> : null}

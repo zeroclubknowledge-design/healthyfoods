@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { renderRichInline } from "@/lib/rich"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ClearBasket, CopyButton } from "@/components/cart"
@@ -52,7 +53,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 <CopyButton text={s.account_number} />
               </div>
             ) : null}
-            <p style={{ margin: 0 }}>{s.payment_note} Use <strong>{b.ref}</strong> as the payment reference.</p>
+            <p style={{ margin: 0 }}><span className="o-rich" dangerouslySetInnerHTML={{ __html: renderRichInline(s.payment_note) }} /> Use <strong>{b.ref}</strong> as the payment reference.</p>
             {wa && <a className="btn green" href={wa} target="_blank" rel="noopener noreferrer">Send receipt on WhatsApp</a>}
           </div>
         )}

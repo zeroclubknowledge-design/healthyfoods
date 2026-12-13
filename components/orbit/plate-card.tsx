@@ -16,7 +16,7 @@ export function PlateCard({ card, showDescription = false }: { card: Card; showD
         <span className="o-thin">{card.thin}</span>
         <span className="o-heavy">{card.heavy}</span>
       </h3>
-      {showDescription && card.description ? <p className="o-card-desc">{card.description}</p> : null}
+      {showDescription && card.description ? <p className="o-card-desc o-rich" dangerouslySetInnerHTML={{ __html: card.description }} /> : null}
       <div className="o-card-foot">
         <span className="o-price">{card.priceText}</span>
         <AddButton meal={{ id: card.id, name: card.name, price: card.price, photo: card.photo }} />

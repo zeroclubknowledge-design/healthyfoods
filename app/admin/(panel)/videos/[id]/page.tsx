@@ -1,4 +1,6 @@
 import Link from "next/link"
+import { RichEditor } from "@/components/admin/rich-editor"
+import { renderRich } from "@/lib/rich"
 import { notFound } from "next/navigation"
 import { ActionForm, ConfirmButton } from "@/components/admin/forms"
 import { YoutubeField } from "@/components/admin/youtube-field"
@@ -19,7 +21,7 @@ export default async function EditVideo({ params }: { params: Promise<{ id: stri
           <input type="hidden" name="id" value={ep?.id ?? ""} />
           <YoutubeField value={ep?.youtube_url} />
           <div className="field"><label htmlFor="title">Title</label><input id="title" name="title" required defaultValue={ep?.title} placeholder="Cooking Saturday’s jollof live" /></div>
-          <div className="field"><label htmlFor="summary">What’s it about? <span className="hint">(optional)</span></label><textarea id="summary" name="summary" defaultValue={ep?.summary} style={{ minHeight: 70 }} /></div>
+          <div className="field"><label>What’s it about? <span className="hint">(optional)</span></label><RichEditor compact name="summary" label="What’s it about?" initial={renderRich(ep?.summary ?? "")} placeholder="A few words about this episode" /></div>
           <div className="grid2">
             <div className="field"><label htmlFor="ingredients">Ingredients <span className="hint">(one per line)</span></label><textarea id="ingredients" name="ingredients" defaultValue={ep?.ingredients} style={{ minHeight: 160 }} /></div>
             <div className="field"><label htmlFor="steps">Method <span className="hint">(one step per line)</span></label><textarea id="steps" name="steps" defaultValue={ep?.steps} style={{ minHeight: 160 }} /></div>

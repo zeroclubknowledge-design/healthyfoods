@@ -1,4 +1,5 @@
 import type { Meal } from "./data"
+import { renderRichInline } from "./rich"
 import { formatMoney } from "./money"
 
 export const PASTELS = ["#ffb8a8", "#b9d8ff", "#ffe08a", "#c4e8b5", "#e0c6ff", "#ffc9e0", "#a9e6dc", "#ffd0a0"]
@@ -23,5 +24,5 @@ export type PlateCard = { id: number; href: string; name: string; thin: string; 
 
 export function toPlateCard(m: Meal, index: number, currency: string, locale: string): PlateCard {
   const { thin, heavy } = splitName(m.name, m.category || "House")
-  return { id: m.id, href: `/menu#m-${m.id}`, name: m.name, thin, heavy, price: m.price, priceText: formatMoney(m.price, currency, locale), description: m.description, photo: m.photo_url, accent: pastel(index) }
+  return { id: m.id, href: `/menu#m-${m.id}`, name: m.name, thin, heavy, price: m.price, priceText: formatMoney(m.price, currency, locale), description: renderRichInline(m.description), photo: m.photo_url, accent: pastel(index) }
 }

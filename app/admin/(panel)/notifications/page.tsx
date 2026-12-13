@@ -1,4 +1,6 @@
 import type { Metadata } from "next"
+import { RichEditor } from "@/components/admin/rich-editor"
+import { plainText } from "@/lib/rich"
 import { ActionForm, ConfirmButton } from "@/components/admin/forms"
 import { deleteNotice, sendNotice } from "@/lib/admin-actions"
 import { sql } from "@/lib/db"
@@ -28,7 +30,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
       <div className="card pad">
         <ActionForm action={sendNotice} submit="Send to everyone">
           <div className="field"><label htmlFor="title">Title</label><input id="title" name="title" required maxLength={120} placeholder="This Saturday's menu is up!" /></div>
-          <div className="field"><label htmlFor="body">Message</label><textarea id="body" name="body" maxLength={1000} placeholder="Jollof, ofada and a new green smoothie. Book before Friday night." /></div>
+          <div className="field"><label>Message</label><RichEditor compact name="body" label="Message" initial="" placeholder="Jollof, ofada and a new green smoothie. Book before Friday night." /></div>
           <div className="field"><label htmlFor="link">Link <span className="hint">(optional, e.g. /menu or /watch)</span></label><input id="link" name="link" placeholder="/menu" /></div>
         </ActionForm>
       </div>
@@ -37,7 +39,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
         <div className="list">
           {sent.map((n) => (
             <div key={n.id} className="item" style={{ cursor: "default" }}>
-              <span><b>{n.title}</b><span className="meta">{when(n.created_at)}{n.body ? ` · ${n.body}` : ""}{n.link ? ` · ${n.link}` : ""}</span></span>
+              <span><b>{n.title}</b><span className="meta">{when(n.created_at)}{n.body ? ` · ${plainText(n.body)}` : ""}{n.link ? ` · ${n.link}` : ""}</span></span>
               <form action={deleteNotice}><input type="hidden" name="id" value={n.id} /><ConfirmButton message="Delete this notification for everyone?">Delete</ConfirmButton></form>
             </div>
           ))}

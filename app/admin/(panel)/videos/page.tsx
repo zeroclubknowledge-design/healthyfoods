@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { plainText } from "@/lib/rich"
 import type { Metadata } from "next"
 import { sql } from "@/lib/db"
 import type { Episode } from "@/lib/data"
@@ -19,7 +20,7 @@ export default async function Videos({ searchParams }: { searchParams: Promise<{
             return (
               <Link key={e.id} href={`/admin/videos/${e.id}`} className="item">
                 {id ? <img className="thumb wide" src={youtubeThumb(id)} alt="" /> : <span className="thumb wide" />}
-                <span><b>{e.title}</b><span className="meta">{e.summary || e.youtube_url}</span></span>
+                <span><b>{e.title}</b><span className="meta">{plainText(e.summary) || e.youtube_url}</span></span>
                 <span className={`chip ${e.is_live ? "red" : e.published ? "green" : ""}`}>{e.is_live ? "● Live" : e.published ? "Published" : "Draft"}</span>
               </Link>
             )

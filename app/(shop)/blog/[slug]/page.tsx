@@ -2,14 +2,15 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getPost } from "@/lib/data"
-import { readingMinutes, renderMarkdown } from "@/lib/markdown"
+import { readingMinutes } from "@/lib/markdown"
+import { plainText, renderRich } from "@/lib/rich"
 import { getSettings } from "@/lib/settings"
 
 type P = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const p = await getPost((await params).slug)
-  return p ? { title: p.title, description: p.excerpt, openGraph: p.cover_url ? { images: [p.cover_url] } : undefined } : {}
+  return p ? { title: p.title, description: plainText(p.excerpt), openGraph: p.cover_url ? { images: [p.cover_url] } : undefined } : {}
 }
 
 export default async function PostPage({ params }: P) {
@@ -23,10 +24,10 @@ export default async function PostPage({ params }: P) {
         <div className="prose" style={{ marginBottom: "1.5rem" }}>
           <Link href="/blog" className="muted" style={{ textDecoration: "none" }}>← All posts</Link>
           <h1 style={{ fontSize: "clamp(2rem, 5vw, 3rem)", fontWeight: 800, lineHeight: 1.05, letterSpacing: "-.03em", margin: "1rem 0 .5rem" }}>{p.title}</h1>
-          <p className="muted" style={{ margin: 0 }}>{s.founder_name || "Chef Beauty"} · {date} · {readingMinutes(p.body)} min read</p>
+          <p className="muted" style={{ margin: 0 }}>{s.founder_name || "Chef Beauty"} · {date} · {readingMinutes(plainText(p.body))} min read</p>
         </div>
         {p.cover_url && <img src={p.cover_url} alt="" style={{ width: "100%", maxWidth: 1000, margin: "0 auto 2rem", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: "var(--r-l)" }} />}
-        <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(p.body) }} />
+        <div className="prose o-rich" dangerouslySetInnerHTML={{ __html: renderRich(p.body, "markdown") }} />
         <div className="prose center" style={{ marginTop: "3rem" }}><Link className="o-btn" href="/menu">See this week’s menu</Link></div>
       </div>
     </article>

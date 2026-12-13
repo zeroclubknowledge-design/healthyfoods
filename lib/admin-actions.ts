@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { cleanRich } from "./rich"
 import { redirect } from "next/navigation"
 import { hashPassword, requireAdmin, verifyPassword } from "./auth"
 import { sql } from "./db"
@@ -28,7 +29,7 @@ export async function saveMeal(_p: FormState, f: FormData): Promise<FormState> {
   const price = parseMoney(str(f, "price"), s.currency)
   if (!name) return { error: "Please give the meal a name." }
   if (price === null) return { error: "Please enter a price, e.g. 4500." }
-  const v = { name, description: str(f, "description", 600), category: str(f, "category", 60) || "Meals", price, photo_url: photo(f, "photo_url"), available: on(f, "available"), sort_order: Number(f.get("sort_order")) || 0 }
+  const v = { name, description: cleanRich(str(f, "description", 6000)), category: str(f, "category", 60) || "Meals", price, photo_url: photo(f, "photo_url"), available: on(f, "available"), sort_order: Number(f.get("sort_order")) || 0 }
   if (id) await sql`UPDATE meals SET ${sql(v)}, updated_at = now() WHERE id = ${id}`
   else await sql`INSERT INTO meals ${sql(v)}`
   revalidatePath("/", "layout")
@@ -107,7 +108,7 @@ export async function savePost(_p: FormState, f: FormData): Promise<FormState> {
   let slug = slugify(str(f, "slug", 90) || title)
   const clash = await sql`SELECT 1 FROM posts WHERE slug = ${slug} AND id <> ${id ?? 0}`
   if (clash.length) slug = `${slug}-${Date.now().toString(36).slice(-4)}`
-  const v = { title, slug, excerpt: str(f, "excerpt", 400), cover_url: photo(f, "cover_url"), body: str(f, "body", 100000), published: publish }
+  const v = { title, slug, excerpt: cleanRich(str(f, "excerpt", 3000)), cover_url: photo(f, "cover_url"), body: cleanRich(str(f, "body", 200000)), published: publish }
   if (id) await sql`UPDATE posts SET ${sql(v)}, published_at = CASE WHEN ${publish} THEN COALESCE(published_at, now()) ELSE published_at END, updated_at = now() WHERE id = ${id}`
   else await sql`INSERT INTO posts ${sql({ ...v, published_at: publish ? new Date() : null })}`
   revalidatePath("/", "layout")
@@ -131,7 +132,7 @@ export async function saveEpisode(_p: FormState, f: FormData): Promise<FormState
   if (!youtubeId(link)) return { error: "That doesn’t look like a YouTube video link. Copy the link from the Share button on YouTube." }
   const publish = on(f, "published")
   const live = on(f, "is_live")
-  const v = { title, youtube_url: link, summary: str(f, "summary", 1000), ingredients: str(f, "ingredients"), steps: str(f, "steps", 10000), meal_id: Number(f.get("meal_id")) || null, published: publish, is_live: live }
+  const v = { title, youtube_url: link, summary: cleanRich(str(f, "summary", 6000)), ingredients: str(f, "ingredients"), steps: str(f, "steps", 10000), meal_id: Number(f.get("meal_id")) || null, published: publish, is_live: live }
   await sql.begin(async (tx) => {
     // Only one video is "live" at a time.
     if (live) await tx`UPDATE episodes SET is_live = false WHERE id <> ${id ?? 0}`
@@ -150,6 +151,7 @@ export async function deleteEpisode(f: FormData) {
 }
 
 /* Settings */
+const RICH_SETTINGS = new Set(["founder_bio", "payment_note"])
 const TEXT = ["shop_name", "tagline", "phone", "whatsapp", "email", "address", "instagram", "tiktok", "facebook", "youtube_channel", "founder_name", "founder_title", "founder_bio", "delivery_areas", "pickup_note", "bank_name", "account_name", "account_number", "payment_note", "timezone"] as const
 
 export async function saveSettings(_p: FormState, f: FormData): Promise<FormState> {
@@ -157,7 +159,7 @@ export async function saveSettings(_p: FormState, f: FormData): Promise<FormStat
   const s = await getSettings()
   const fee = parseMoney(str(f, "delivery_fee") || "0", s.currency)
   if (fee === null) return { error: "Please enter the delivery fee as a number (0 for free)." }
-  const v: Record<string, string | number | boolean> = Object.fromEntries(TEXT.map((k) => [k, str(f, k, 2000)]))
+  const v: Record<string, string | number | boolean> = Object.fromEntries(TEXT.map((k) => [k, RICH_SETTINGS.has(k) ? cleanRich(str(f, k, 8000)) : str(f, k, 2000)]))
   try { new Intl.DateTimeFormat("en", { timeZone: String(v.timezone) }) } catch { return { error: "That time zone isn’t valid. Use e.g. Africa/Lagos." } }
   v.founder_photo_url = photo(f, "founder_photo_url")
   v.delivery_fee = fee
@@ -185,7 +187,7 @@ export async function changePassword(_p: FormState, f: FormData): Promise<FormSt
 export async function sendNotice(_p: FormState, f: FormData): Promise<FormState> {
   await requireAdmin()
   const title = str(f, "title", 120)
-  const body = str(f, "body", 1000)
+  const body = cleanRich(str(f, "body", 6000))
   const rawLink = str(f, "link", 500)
   const link = safeLink(rawLink)
   if (!title) return { error: "Give the notification a short title." }

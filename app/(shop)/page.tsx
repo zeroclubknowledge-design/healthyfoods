@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { plainText, renderRich, renderRichInline } from "@/lib/rich"
 import Link from "next/link"
 import "../phone-demo.css"
 import { Icon, type IconName } from "@/components/icons"
@@ -38,7 +39,7 @@ export default async function Home() {
     return {
       id: String(m.id), title: thin, subtitle: heavy, image: m.photo_url, photo: m.photo_url, alt: m.name,
       eyebrow: `${money(m.price)}${m.category ? ` · ${m.category}` : ""}`, label: m.name, facts: ["Cooked fresh", cookDay],
-      description: m.description || `${m.name}, cooked fresh by ${chef} on ${cookDay}.`,
+      description: plainText(m.description) || `${m.name}, cooked fresh by ${chef} on ${cookDay}.`,
       price: m.price, priceText: money(m.price), accent: pastel(i), href: `/menu#m-${m.id}`,
     }
   })
@@ -166,7 +167,7 @@ export default async function Home() {
               <small className="o-eyebrow-t">Meet the founder</small>
               <h2 id="home-chef" className="o-split o-split-lg" style={{ marginTop: 8 }}><span className="o-thin">Follow</span><span className="o-heavy">{chef}</span></h2>
               {s.founder_title ? <p style={{ fontWeight: 600, margin: "10px 0 0" }}>{s.founder_title}</p> : null}
-              {s.founder_bio ? <p className="o-lede" style={{ marginTop: 8 }}>{s.founder_bio}</p> : null}
+              {s.founder_bio ? <div className="o-lede o-rich" style={{ marginTop: 8 }} dangerouslySetInnerHTML={{ __html: renderRich(s.founder_bio) }} /> : null}
               <ul className="o-follow">{FOLLOW.map((f) => <li key={f.icon}><Icon name={f.icon} size={26} /><span>{f.text}</span></li>)}</ul>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 20, alignItems: "center" }}>
                 <Link href="/watch" className="o-btn">{live ? "Join the live cook" : `Watch ${chef}`}</Link>
@@ -191,7 +192,7 @@ export default async function Home() {
                 <Link key={p.id} href={`/blog/${p.slug}`} className="o-post o-glass">
                   <span className="o-post-cover">{p.cover_url ? <img src={p.cover_url} alt="" loading="lazy" /> : null}</span>
                   <strong>{p.title}</strong>
-                  {p.excerpt ? <p>{p.excerpt}</p> : null}
+                  {p.excerpt ? <p className="o-rich" dangerouslySetInnerHTML={{ __html: renderRichInline(p.excerpt) }} /> : null}
                 </Link>
               ))}
             </div>
