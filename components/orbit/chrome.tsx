@@ -119,8 +119,8 @@ export function Header({ week, user }: { week: WeekStatus; user: HeaderUser | nu
 }
 
 const TABS: { href: string; label: string; icon: IconName; on: (p: string) => boolean }[] = [
-  { href: "/blog", label: "Blog", icon: "Document", on: (p) => p.startsWith("/blog") },
   { href: "/menu", label: "Menu", icon: "Notebook", on: (p) => p.startsWith("/menu") },
+  { href: "/blog", label: "Blog", icon: "Document", on: (p) => p.startsWith("/blog") },
   { href: "/watch", label: "Watch", icon: "Video", on: (p) => p.startsWith("/watch") },
   { href: "/account", label: "Bookings", icon: "Calendar", on: (p) => p.startsWith("/account") || p.startsWith("/order") },
 ]
