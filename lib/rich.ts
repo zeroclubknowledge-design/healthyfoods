@@ -1,5 +1,6 @@
 import sanitizeHtml from "sanitize-html"
 import { renderMarkdown } from "./markdown"
+import { youtubeEmbed } from "./youtube"
 import { RICH_COLORS, RICH_FONTS, RICH_SIZES } from "./rich-palette"
 export { RICH_COLORS, RICH_FONTS, RICH_SIZES }
 
@@ -19,15 +20,26 @@ const CLASSES = [
 
 const ALIGN = ["al-center", "al-right"]
 
+/** Pictures and videos: ones uploaded through the app (or any https address); never data: or javascript: links. */
+const MEDIA_SRC = /^(https:\/\/[^\s"'<>]+|\/api\/media\/(blog|videos)\/[\w.-]+)$/
+
 const safeHref = (href: string) => /^(https?:\/\/|mailto:|\/(?!\/))/i.test(href.trim())
 
 const RICH: sanitizeHtml.IOptions = {
-  allowedTags: ["p", "br", "h2", "h3", "h4", "strong", "em", "s", "u", "mark", "span", "ul", "ol", "li", "blockquote", "hr", "a"],
-  allowedAttributes: { a: ["href"], span: ["class"], blockquote: ["class"], u: ["class"], p: ["class"], h2: ["class"], h3: ["class"], h4: ["class"], li: ["class"] },
-  allowedClasses: { span: CLASSES, blockquote: ["indent"], u: ["wavy"], p: ["note", ...ALIGN], h2: ALIGN, h3: ALIGN, h4: ALIGN, li: ALIGN },
+  allowedTags: ["p", "br", "h2", "h3", "h4", "strong", "em", "s", "u", "mark", "span", "ul", "ol", "li", "blockquote", "hr", "a", "figure", "figcaption", "img", "video", "iframe"],
+  allowedAttributes: { a: ["href"], span: ["class"], blockquote: ["class"], u: ["class"], p: ["class"], h2: ["class"], h3: ["class"], h4: ["class"], li: ["class"], figure: ["class"], img: ["src", "alt", "loading"], video: ["src", "controls", "playsinline", "preload"], iframe: ["src", "title", "allow", "allowfullscreen", "loading", "referrerpolicy"] },
+  allowedClasses: { span: CLASSES, blockquote: ["indent"], u: ["wavy"], p: ["note", ...ALIGN], h2: ALIGN, h3: ALIGN, h4: ALIGN, li: ALIGN, figure: ["rich-media", "rich-video", "rich-youtube"] },
   allowedSchemes: ["http", "https", "mailto"],
   allowProtocolRelative: false,
+  allowedSchemesByTag: { img: ["https"], video: ["https"], iframe: ["https"] },
+  allowedIframeHostnames: ["www.youtube-nocookie.com"],
   transformTags: {
+    img: (_t, a): sanitizeHtml.Tag => ({ tagName: "img", attribs: { src: a.src || "", alt: (a.alt || "").slice(0, 200), loading: "lazy" } }),
+    video: (_t, a): sanitizeHtml.Tag => ({ tagName: "video", attribs: { src: a.src || "", controls: "", playsinline: "", preload: "metadata" } }),
+    iframe: (_t, a): sanitizeHtml.Tag => {
+      const id = /^https:\/\/www\.youtube-nocookie\.com\/embed\/([\w-]{11})(\?|$)/.exec(a.src || "")?.[1]
+      return { tagName: "iframe", attribs: id ? { src: youtubeEmbed(id), title: "YouTube video", allow: "accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen", allowfullscreen: "", loading: "lazy", referrerpolicy: "strict-origin-when-cross-origin" } : {} }
+    },
     a: (_tag, attribs): sanitizeHtml.Tag => {
       const href = attribs.href || ""
       if (!safeHref(href)) return { tagName: "span", attribs: {} as sanitizeHtml.Attributes }
@@ -35,7 +47,11 @@ const RICH: sanitizeHtml.IOptions = {
       return { tagName: "a", attribs: out }
     },
   },
-  exclusiveFilter: (frame) => frame.tag === "span" && !frame.attribs.class && !frame.text.trim() && !frame.mediaChildren.length,
+  exclusiveFilter: (frame) =>
+    (frame.tag === "span" && !frame.attribs.class && !frame.text.trim() && !frame.mediaChildren.length) ||
+    ((frame.tag === "img" || frame.tag === "video") && !MEDIA_SRC.test(frame.attribs.src || "")) ||
+    (frame.tag === "iframe" && !frame.attribs.src) ||
+    (frame.tag === "figure" && !frame.mediaChildren.length && !/<(img|video|iframe)/.test(frame.text)),
 }
 RICH.allowedAttributes = { ...RICH.allowedAttributes, a: ["href", "target", "rel"] }
 
@@ -47,7 +63,7 @@ export const isRich = (text: string) => /^\s*<(p|h[234]|ul|ol|blockquote|hr)[\s>
 /** Clean editor HTML: what is stored, and what is shown. Empty formatting gives "". */
 export function cleanRich(html: string) {
   const out = sanitizeHtml(String(html || ""), RICH).trim()
-  return plainText(out) || /<hr/.test(out) ? out : ""
+  return plainText(out) || /<(hr|img|video|iframe)/.test(out) ? out : ""
 }
 
 /** Older plain text: paragraphs at blank lines, line breaks kept. */

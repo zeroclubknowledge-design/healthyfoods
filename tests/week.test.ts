@@ -67,3 +67,14 @@ test("formatted text keeps the editor's styles and drops anything unsafe", async
   assert.equal(renderRichInline("<h2>Title</h2><ul><li>a</li><li><strong>b</strong></li></ul>"), "Title a <strong>b</strong>")
   assert.equal(plainText("<p>Rice &amp; beans</p><p>Fresh</p>"), "Rice & beans Fresh")
 })
+
+test("post pictures and videos: only uploaded files, https and YouTube embeds survive", async () => {
+  const { cleanRich } = await import("../lib/rich")
+  const good = cleanRich('<figure class="rich-media"><img src="/api/media/blog/a.jpg" alt="Jollof" onerror="x()"><figcaption>Fresh</figcaption></figure><figure class="rich-video"><video src="https://x.supabase.co/storage/v1/object/public/healthyfoods-videos/videos/a.mp4" autoplay></video></figure><figure class="rich-youtube"><iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"></iframe></figure>')
+  assert.match(good, /<img src="\/api\/media\/blog\/a.jpg" alt="Jollof" loading="lazy" \/>/)
+  assert.match(good, /<video src="https:\/\/x.supabase.co[^"]+" controls playsinline preload="metadata"><\/video>/)
+  assert.match(good, /<iframe src="https:\/\/www.youtube-nocookie.com\/embed\/dQw4w9WgXcQ\?/)
+  assert.ok(!/onerror|autoplay/.test(good))
+  const bad = cleanRich('<p>x</p><img src="javascript:alert(1)"><img src="data:image/png;base64,AA"><img src="/api/media/../secret.jpg"><iframe src="https://evil.com/embed/dQw4w9WgXcQ"></iframe><video src="//evil.com/a.mp4"></video>')
+  assert.equal(bad, "<p>x</p>")
+})

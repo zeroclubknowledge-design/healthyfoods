@@ -21,7 +21,7 @@ export default async function EditPost({ params }: { params: Promise<{ id: strin
         <ActionForm action={savePost}>
           <input type="hidden" name="id" value={post?.id ?? ""} />
           <input name="title" required defaultValue={post?.title} placeholder="Title" aria-label="Title" className="note-title" />
-          <RichEditor name="body" initial={renderRich(post?.body ?? "", "markdown")} label="Post" placeholder="Write your post here. Tap Aa to format it." meta={post ? `Edited ${new Date(post.updated_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "New post"} />
+          <RichEditor media name="body" initial={renderRich(post?.body ?? "", "markdown")} label="Post" placeholder="Write your post here. Tap Aa to format it." meta={post ? `Edited ${new Date(post.updated_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "New post"} />
           <h2 style={{ fontSize: "1.1rem", margin: "1rem 0 0" }}>Post settings</h2>
           <PhotoField name="cover_url" label="Cover photo" value={post?.cover_url} folder="blog" />
           <div className="field"><label>Short summary <span className="hint">(shows on the blog list)</span></label><RichEditor compact name="excerpt" label="Short summary" initial={renderRich(post?.excerpt ?? "")} placeholder="One or two lines about this post" /></div>

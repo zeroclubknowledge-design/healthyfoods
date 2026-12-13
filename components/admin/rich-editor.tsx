@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { RICH_COLORS, RICH_FONTS, RICH_SIZES } from "@/lib/rich-palette"
+import { youtubeEmbed, youtubeId } from "@/lib/youtube"
+import { shrink } from "./forms"
 
 /*
  * A notes-style writing box for the admin: Title / Subtitle / Heading / Body, bold, italic, strikethrough,
@@ -66,6 +68,39 @@ const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt
 
 type Ctx = { color: boolean; size: boolean; font: boolean; mark: boolean }
 
+const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
+
+/** A picture, video or YouTube clip (with its optional caption) as saved HTML. */
+function mediaHtml(el: HTMLElement) {
+  const media = el.matches("img, video, iframe") ? el : el.querySelector("img, video, iframe")
+  if (!media) return ""
+  const cap = (el.querySelector("figcaption")?.textContent || "").trim()
+  const caption = cap ? `<figcaption>${esc(cap)}</figcaption>` : ""
+  const src = media.getAttribute("src") || ""
+  if (media.tagName === "IMG") return `<figure class="rich-media"><img src="${attr(src)}" alt="${attr(media.getAttribute("alt") || cap)}">${caption}</figure>`
+  if (media.tagName === "VIDEO") return `<figure class="rich-video"><video src="${attr(src)}" controls playsinline preload="metadata"></video>${caption}</figure>`
+  const id = youtubeId(src)
+  return id ? `<figure class="rich-youtube"><iframe src="${attr(youtubeEmbed(id))}" title="YouTube video" allowfullscreen></iframe>${caption}</figure>` : ""
+}
+
+/** Makes a saved picture/video block editable-around: the media can't be typed into, the caption can, and it has a Remove button. */
+function prepareFigure(fig: HTMLElement) {
+  fig.setAttribute("contenteditable", "false")
+  fig.classList.add("rte-figure")
+  let cap = fig.querySelector("figcaption")
+  if (!cap) { cap = document.createElement("figcaption"); fig.append(cap) }
+  cap.setAttribute("contenteditable", "true")
+  cap.setAttribute("data-placeholder", "Add a caption (optional)")
+  if (!fig.querySelector(".rte-remove")) {
+    const btn = document.createElement("button")
+    btn.type = "button"
+    btn.className = "rte-remove"
+    btn.textContent = "Remove"
+    btn.setAttribute("aria-label", "Remove this picture or video")
+    fig.prepend(btn)
+  }
+}
+
 /** Turns what the browser built into the small, clean HTML that is saved. */
 function serialize(root: HTMLElement) {
   const walk = (node: Node, ctx: Ctx): string => {
@@ -74,7 +109,7 @@ function serialize(root: HTMLElement) {
     const el = node as HTMLElement
     const tag = el.tagName.toLowerCase()
     const kids = (c: Ctx = ctx) => Array.from(el.childNodes).map((n) => walk(n, c)).join("")
-    const hasBlockKids = () => Array.from(el.children).some((k) => /^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE|HR)$/.test(k.tagName))
+    const hasBlockKids = () => Array.from(el.children).some((k) => /^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE|HR|FIGURE)$/.test(k.tagName))
 
     // Inline styling: from <font> attributes or style="" (both are what browsers produce).
     const st = el.style
@@ -107,6 +142,9 @@ function serialize(root: HTMLElement) {
     let wrap = (s: string) => s
     switch (tag) {
       case "br": return "<br>"
+      case "button": return ""
+      case "figcaption": return ""
+      case "figure": case "img": case "video": case "iframe": return mediaHtml(el)
       case "hr": return "<hr>"
       case "b": case "strong": bold = true; inner = kids(next); break
       case "i": case "em": italic = true; inner = kids(next); break
@@ -145,7 +183,7 @@ function serialize(root: HTMLElement) {
   let loose = ""
   const flush = () => { if (loose.replace(/<br>|&nbsp;/g, "").trim()) html += `<p>${loose}</p>`; loose = "" }
   for (const n of Array.from(root.childNodes)) {
-    const isBlock = n.nodeType === 1 && /^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE|HR)$/.test((n as Element).tagName)
+    const isBlock = n.nodeType === 1 && /^(P|DIV|H[1-6]|UL|OL|BLOCKQUOTE|HR|FIGURE)$/.test((n as Element).tagName)
     if (isBlock) { flush(); html += walk(n, { color: false, size: false, font: false, mark: false }) }
     else loose += walk(n, { color: false, size: false, font: false, mark: false })
   }
@@ -185,6 +223,7 @@ function toEditable(html: string) {
     el.classList.remove("al-center", "al-right")
     if (!el.classList.length) el.removeAttribute("class")
   })
+  box.querySelectorAll("figure").forEach((f) => prepareFigure(f as HTMLElement))
   return box.innerHTML
 }
 
@@ -225,7 +264,7 @@ function Btn({ on, label, onClick, children }: { on?: boolean; label: string; on
  * The editor. `name` is the form field it fills; `initial` is clean HTML (see renderRich).
  * `compact` gives a shorter box for descriptions.
  */
-export function RichEditor({ name, initial, placeholder = "Start writing…", compact = false, label, meta }: { name: string; initial: string; placeholder?: string; compact?: boolean; label?: string; meta?: string }) {
+export function RichEditor({ name, initial, placeholder = "Start writing…", compact = false, label, meta, media = false }: { name: string; initial: string; placeholder?: string; compact?: boolean; label?: string; meta?: string; media?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const range = useRef<Range | null>(null)
   const [value, setValue] = useState(initial)
@@ -235,6 +274,10 @@ export function RichEditor({ name, initial, placeholder = "Start writing…", co
   const [words, setWords] = useState(0)
   const [empty, setEmpty] = useState(!initial)
   const [lift, setLift] = useState(0)
+  const [addOpen, setAddOpen] = useState(false)
+  const [upload, setUpload] = useState<{ text: string; error?: boolean } | null>(null)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const videoInput = useRef<HTMLInputElement>(null)
 
   const sync = useCallback(() => {
     const el = box.current
@@ -242,7 +285,7 @@ export function RichEditor({ name, initial, placeholder = "Start writing…", co
     const html = serialize(el)
     setValue(html)
     const text = (el.textContent || "").trim()
-    setEmpty(!text && !el.querySelector("hr, li"))
+    setEmpty(!text && !el.querySelector("hr, li, figure"))
     setWords(text ? text.split(/\s+/).length : 0)
   }, [])
 
@@ -385,6 +428,88 @@ export function RichEditor({ name, initial, placeholder = "Start writing…", co
     else if (k === "k") { e.preventDefault(); addLink() }
   }
 
+  /** Puts a picture/video block after the paragraph the cursor is in (or in place of it, if it is empty). */
+  const insertFigure = (html: string) => {
+    const el = box.current
+    if (!el) return
+    const holder = document.createElement("div")
+    holder.innerHTML = html
+    const fig = holder.firstElementChild as HTMLElement
+    prepareFigure(fig)
+    let at: Node | null = range.current && el.contains(range.current.startContainer) ? range.current.startContainer : null
+    while (at && at.parentNode !== el) at = at.parentNode
+    const after = document.createElement("p")
+    after.innerHTML = "<br>"
+    if (at && at.nodeType === 1 && !(at.textContent || "").trim() && (at as Element).matches("p, div, h2, h3, h4")) (at as Element).replaceWith(fig)
+    else if (at) (at as Element).after(fig)
+    else el.append(fig)
+    fig.after(after)
+    const r = document.createRange(); r.setStart(after, 0); r.collapse(true)
+    const sel = document.getSelection(); sel?.removeAllRanges(); sel?.addRange(r)
+    range.current = r.cloneRange()
+    el.focus({ preventScroll: true })
+    fig.scrollIntoView({ block: "nearest" })
+    sync()
+  }
+
+  async function addPhoto(file?: File) {
+    if (!file) return
+    setUpload({ text: "Uploading picture…" })
+    try {
+      const blob = await shrink(file, 1800)
+      const res = await fetch("/api/upload?folder=blog", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.url) throw new Error(data.error || "Upload failed. Please try again.")
+      insertFigure(`<figure class="rich-media"><img src="${attr(data.url)}" alt=""></figure>`)
+      setUpload(null)
+    } catch (e) {
+      setUpload({ text: (e as Error).message, error: true })
+    } finally {
+      if (photoInput.current) photoInput.current.value = ""
+    }
+  }
+
+  async function addVideo(file?: File) {
+    if (!file) return
+    const type = file.type || (/\.mov$/i.test(file.name) ? "video/quicktime" : /\.webm$/i.test(file.name) ? "video/webm" : "video/mp4")
+    setUpload({ text: "Preparing video…" })
+    try {
+      const res = await fetch("/api/upload/video", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, size: file.size }) })
+      const plan = await res.json().catch(() => ({}))
+      if (!res.ok || !plan.uploadUrl) throw new Error(plan.error || "Could not start the upload.")
+      await new Promise<void>((resolve, reject) => {
+        const xhr = new XMLHttpRequest()
+        xhr.open("PUT", plan.uploadUrl)
+        xhr.upload.onprogress = (e) => { if (e.lengthComputable) setUpload({ text: `Uploading video… ${Math.round((e.loaded / e.total) * 100)}%` }) }
+        xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Video upload failed (${xhr.status}). Please try again.`)))
+        xhr.onerror = () => reject(new Error("Video upload failed. Check your connection and try again."))
+        if (plan.uploadUrl.startsWith("/")) { xhr.setRequestHeader("Content-Type", type); xhr.send(file) }
+        else {
+          // Supabase signed upload link: same form the official client sends.
+          const form = new FormData()
+          form.append("cacheControl", "31536000")
+          form.append("", new File([file], file.name, { type }))
+          xhr.setRequestHeader("x-upsert", "false")
+          xhr.send(form)
+        }
+      })
+      insertFigure(`<figure class="rich-video"><video src="${attr(plan.url)}" controls playsinline preload="metadata"></video></figure>`)
+      setUpload(null)
+    } catch (e) {
+      setUpload({ text: (e as Error).message, error: true })
+    } finally {
+      if (videoInput.current) videoInput.current.value = ""
+    }
+  }
+
+  const addYoutube = () => {
+    const link = window.prompt("Paste a YouTube link")
+    if (!link) return
+    const id = youtubeId(link)
+    if (!id) { window.alert("That doesn’t look like a YouTube link. Copy it from the Share button on YouTube."); return }
+    insertFigure(`<figure class="rich-youtube"><iframe src="${attr(youtubeEmbed(id))}" title="YouTube video" allowfullscreen></iframe></figure>`)
+  }
+
   const fontLabel = RICH_FONTS.find((f) => f.key === state.font)?.label ?? "System font"
   const colorHex = RICH_COLORS.find((c) => c.key === state.color)?.hex ?? RICH_COLORS[0].hex
 
@@ -462,8 +587,25 @@ export function RichEditor({ name, initial, placeholder = "Start writing…", co
         <button type="button" className="rte-btn rte-round" aria-label="Undo" title="Undo" onMouseDown={keep} onClick={() => run("undo")}>{I.undo}</button>
         <button type="button" className="rte-btn rte-round" aria-label="Redo" title="Redo" onMouseDown={keep} onClick={() => run("redo")}>{I.redo}</button>
         <span className="rte-meta">{meta ? `${meta} | ` : ""}{words} word{words === 1 ? "" : "s"}</span>
+        {media ? (
+          <div className="rte-pop-wrap">
+            <button type="button" className="rte-add" aria-haspopup="menu" aria-expanded={addOpen} onMouseDown={keep} onClick={() => { setAddOpen(!addOpen); setPop("") }}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>Add</span>
+            </button>
+            {addOpen ? (
+              <div className="rte-pop rte-pop-end rte-pop-down" role="menu" aria-label="Add to the post">
+                <button type="button" role="menuitem" onMouseDown={keep} onClick={() => { setAddOpen(false); photoInput.current?.click() }}><span>Picture</span><small>From your phone or computer</small></button>
+                <button type="button" role="menuitem" onMouseDown={keep} onClick={() => { setAddOpen(false); videoInput.current?.click() }}><span>Video</span><small>MP4 or MOV, up to 50 MB</small></button>
+                <button type="button" role="menuitem" onMouseDown={keep} onClick={() => { setAddOpen(false); addYoutube() }}><span>YouTube video</span><small>Paste a link</small></button>
+              </div>
+            ) : null}
+            <input ref={photoInput} type="file" accept="image/*" hidden onChange={(e) => addPhoto(e.target.files?.[0])} />
+            <input ref={videoInput} type="file" accept="video/mp4,video/webm,video/quicktime,.mov,.mp4" hidden onChange={(e) => addVideo(e.target.files?.[0])} />
+          </div>
+        ) : null}
         <button type="button" className="rte-aa" aria-expanded={sheet} onMouseDown={keep} onClick={() => { setSheet(!sheet); setPop("") }}>Aa<span> Format</span></button>
       </div>
+      {upload ? <p className={upload.error ? "rte-upload rte-upload-error" : "rte-upload"} role={upload.error ? "alert" : "status"}>{upload.text}{upload.error ? <button type="button" onClick={() => setUpload(null)}>OK</button> : null}</p> : null}
       <div className="rte-tools rte-desktop">{tools}</div>
       <div
         ref={box}
@@ -487,7 +629,11 @@ export function RichEditor({ name, initial, placeholder = "Start writing…", co
         onBlur={sync}
         onPaste={onPaste}
         onKeyDown={onKey}
-        onClick={() => setPop("")}
+        onClick={(e) => {
+          setPop(""); setAddOpen(false)
+          const rm = (e.target as Element).closest?.(".rte-remove")
+          if (rm) { rm.closest("figure")?.remove(); sync() }
+        }}
       />
       {sheet ? (
         <div className="rte-sheet" role="dialog" aria-label="Format" style={{ bottom: lift }}>
