@@ -29,6 +29,16 @@ export default async function EditMeal({ params }: { params: Promise<{ id: strin
           </div>
           <div className="field"><label>Description</label><RichEditor compact name="description" label="Description" initial={renderRich(meal?.description ?? "")} placeholder="What’s in it, portion size, spice level…" /></div>
           <div className="grid2">
+            <div className="field"><label htmlFor="serving">Portion size <span className="hint">(optional)</span></label><input id="serving" name="serving" maxLength={120} defaultValue={meal?.serving} placeholder="1 large plate · serves 1" /></div>
+            <div className="field"><label htmlFor="spice">Spice level</label>
+              <select id="spice" name="spice" defaultValue={String(meal?.spice ?? 0)}>
+                <option value="0">Don’t show</option><option value="1">Mild</option><option value="2">Medium</option><option value="3">Hot</option>
+              </select>
+            </div>
+          </div>
+          <div className="field"><label htmlFor="ingredients">Main ingredients <span className="hint">(optional, separate with commas)</span></label><input id="ingredients" name="ingredients" maxLength={1000} defaultValue={meal?.ingredients} placeholder="Long-grain rice, tomatoes, chicken, scotch bonnet, bay leaf" /></div>
+          <div className="field"><label htmlFor="allergens">Allergens <span className="hint">(optional, e.g. nuts, fish, egg)</span></label><input id="allergens" name="allergens" maxLength={300} defaultValue={meal?.allergens} placeholder="Contains peanuts" /></div>
+          <div className="grid2">
             <label className="check"><input type="checkbox" name="available" defaultChecked={meal?.available ?? true} /> Available to book</label>
             <div className="field"><label htmlFor="sort_order">Order on the menu <span className="hint">(lower shows first)</span></label><input id="sort_order" name="sort_order" type="number" defaultValue={meal?.sort_order ?? 0} /></div>
           </div>

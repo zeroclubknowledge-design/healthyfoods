@@ -43,7 +43,7 @@ export async function WatchView({ episodeId }: { episodeId?: number }) {
                   <ul className="o-tv-ingredients">{ingredients.map((item, i) => <li key={i}>{item}</li>)}</ul>
                 </>
               ) : null}
-              {meal && onMenu ? <div style={{ marginTop: 18 }}><Link href={`/menu#m-${meal.id}`} className="o-btn">Book {meal.name} for Saturday</Link></div> : null}
+              {meal && onMenu ? <div style={{ marginTop: 18 }}><Link href={`/menu/${meal.id}`} className="o-btn">Book {meal.name} for Saturday</Link></div> : null}
             </div>
           </div>
         ) : (

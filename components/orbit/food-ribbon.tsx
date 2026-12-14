@@ -14,7 +14,7 @@ export function FoodRibbon({ meals, onMenu, currency, locale }: { meals: Meal[];
   const seconds = Math.max(28, row.length * 4)
   const item = (m: Meal, i: number, copy: boolean) => (
     <li key={`${copy ? "b" : "a"}${i}`} aria-hidden={copy || i >= meals.length ? true : undefined}>
-      <Link href={onMenu.has(m.id) ? `/menu#m-${m.id}` : "/menu"} tabIndex={copy || i >= meals.length ? -1 : undefined} className="o-ribbon-item" style={{ "--o-accent": pastel(i) } as React.CSSProperties}>
+      <Link href={`/menu/${m.id}`} tabIndex={copy || i >= meals.length ? -1 : undefined} className="o-ribbon-item" style={{ "--o-accent": pastel(i) } as React.CSSProperties}>
         <img src={m.photo_url} alt="" width={64} height={64} loading="lazy" />
         <span><strong>{m.name}</strong><small>{m.category ? `${m.category} · ` : ""}{formatMoney(m.price, currency, locale)}</small></span>
       </Link>

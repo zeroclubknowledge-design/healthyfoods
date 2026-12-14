@@ -1,4 +1,4 @@
-import type { Meal } from "./data"
+import { portionsLeft, type Meal, type MenuMeal } from "./data"
 import { renderRichInline } from "./rich"
 import { formatMoney } from "./money"
 
@@ -20,9 +20,13 @@ export function sectionTitle(name: string) {
   return { thin: LEADS[name.trim().toLowerCase()] || "The", heavy: name.trim() }
 }
 
-export type PlateCard = { id: number; href: string; name: string; thin: string; heavy: string; price: number; priceText: string; description: string; photo: string; accent: string }
+export type PlateCard = { id: number; href: string; name: string; thin: string; heavy: string; price: number; priceText: string; description: string; photo: string; accent: string; left: number | null }
 
-export function toPlateCard(m: Meal, index: number, currency: string, locale: string): PlateCard {
+/** Show "n left" on a card once a meal is down to this many portions. */
+export const FEW_LEFT = 10
+
+export function toPlateCard(m: Meal | MenuMeal, index: number, currency: string, locale: string): PlateCard {
   const { thin, heavy } = splitName(m.name, m.category || "House")
-  return { id: m.id, href: `/menu#m-${m.id}`, name: m.name, thin, heavy, price: m.price, priceText: formatMoney(m.price, currency, locale), description: renderRichInline(m.description), photo: m.photo_url, accent: pastel(index) }
+  const left = "portions" in m ? portionsLeft(m) : null
+  return { id: m.id, href: `/menu/${m.id}`, left, name: m.name, thin, heavy, price: m.price, priceText: formatMoney(m.price, currency, locale), description: renderRichInline(m.description), photo: m.photo_url, accent: pastel(index) }
 }

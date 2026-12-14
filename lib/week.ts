@@ -81,3 +81,17 @@ export function statusLine(cookDate: string, timezone: string, locale = "en-NG",
   if (phase === "open") return `Book by ${formatDay(addDays(cookDate, -1), locale)} (end of day)`
   return "Booking for this Saturday has closed"
 }
+
+/** "2 days, 5 hours" / "3 hours, 20 minutes" / "12 minutes": the time from `now` until `then`, two units at most. */
+export function timeUntil(then: Date, now = new Date()) {
+  let mins = Math.max(0, Math.round((then.getTime() - now.getTime()) / 60000))
+  const days = Math.floor(mins / 1440); mins -= days * 1440
+  const hours = Math.floor(mins / 60); mins -= hours * 60
+  const part = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`
+  if (days) return hours ? `${part(days, "day")}, ${part(hours, "hour")}` : part(days, "day")
+  if (hours) return mins ? `${part(hours, "hour")}, ${part(mins, "minute")}` : part(hours, "hour")
+  return part(Math.max(1, mins), "minute")
+}
+
+/** Portions of a meal still free to book on a Saturday, or null when the chef set no limit. */
+export const portionsLeft = (m: { portions: number | null; booked: number }) => m.portions === null ? null : Math.max(0, m.portions - m.booked)

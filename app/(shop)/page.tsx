@@ -44,7 +44,7 @@ export default async function Home() {
       id: String(m.id), title: thin, subtitle: heavy, image: m.photo_url, photo: m.photo_url, alt: m.name,
       eyebrow: `${money(m.price)}${m.category ? ` · ${m.category}` : ""}`, label: m.name, facts: ["Cooked fresh", cookDay],
       description: plainText(m.description) || `${m.name}, cooked fresh by ${chef} on ${cookDay}.`,
-      price: m.price, priceText: money(m.price), accent: pastel(i), href: `/menu#m-${m.id}`,
+      price: m.price, priceText: money(m.price), accent: pastel(i), href: `/menu/${m.id}`,
     }
   })
 

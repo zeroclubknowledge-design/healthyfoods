@@ -29,7 +29,8 @@ export async function saveMeal(_p: FormState, f: FormData): Promise<FormState> {
   const price = parseMoney(str(f, "price"), s.currency)
   if (!name) return { error: "Please give the meal a name." }
   if (price === null) return { error: "Please enter a price, e.g. 4500." }
-  const v = { name, description: cleanRich(str(f, "description", 6000)), category: str(f, "category", 60) || "Meals", price, photo_url: photo(f, "photo_url"), available: on(f, "available"), sort_order: Number(f.get("sort_order")) || 0 }
+  const v = { name, description: cleanRich(str(f, "description", 6000)), category: str(f, "category", 60) || "Meals", price, photo_url: photo(f, "photo_url"), available: on(f, "available"), sort_order: Number(f.get("sort_order")) || 0,
+    ingredients: str(f, "ingredients", 1000), allergens: str(f, "allergens", 300), serving: str(f, "serving", 120), spice: Math.min(3, Math.max(0, Math.floor(Number(f.get("spice")) || 0))) }
   if (id) await sql`UPDATE meals SET ${sql(v)}, updated_at = now() WHERE id = ${id}`
   else await sql`INSERT INTO meals ${sql(v)}`
   revalidatePath("/", "layout")
@@ -58,7 +59,12 @@ export async function saveWeek(_p: FormState, f: FormData): Promise<FormState> {
       if (weekId) await tx`UPDATE weeks SET cook_date = ${cookDate}, note = ${str(f, "note", 300)}, published = ${publish} WHERE id = ${weekId}`
       else [{ id: weekId }] = await tx<{ id: number }[]>`INSERT INTO weeks (cook_date, note, published) VALUES (${cookDate}, ${str(f, "note", 300)}, ${publish}) RETURNING id`
       await tx`DELETE FROM week_meals WHERE week_id = ${weekId!}`
-      for (const m of mealIds) await tx`INSERT INTO week_meals (week_id, meal_id) VALUES (${weekId!}, ${m})`
+      for (const m of mealIds) {
+        // Blank means no limit.
+        const raw = str(f, `portions_${m}`, 6)
+        const portions = raw === "" ? null : Math.max(0, Math.floor(Number(raw)) || 0)
+        await tx`INSERT INTO week_meals (week_id, meal_id, portions) VALUES (${weekId!}, ${m}, ${portions})`
+      }
     })
   } catch (e) {
     if (String((e as Error).message).includes("weeks_cook_date_key")) return { error: "There is already a menu for that Saturday." }

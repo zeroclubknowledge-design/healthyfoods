@@ -5,13 +5,17 @@ import { redirect } from "next/navigation"
 import { currentCustomer } from "./customer"
 import { notifyBooking } from "./notifications"
 import { sql } from "./db"
-import { getCurrentWeek } from "./data"
+import { bookedSql, getCurrentWeek, portionsLeft } from "./data"
 import { getSettings } from "./settings"
 
 export type BookingState = { error?: string; fields?: Record<string, string> }
 
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 const newRef = () => `HF-${Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("")}`
+
+const soldOutMessage = (name: string, left: number) => left === 0
+  ? `${name} has just sold out for this Saturday. Please remove it from your basket.`
+  : `Only ${left} portion${left === 1 ? "" : "s"} of ${name} ${left === 1 ? "is" : "are"} left. Please lower the quantity in your basket.`
 
 /** Guest booking: checks the basket against this week's menu and prices, then saves it. */
 export async function placeBooking(_prev: BookingState, form: FormData): Promise<BookingState> {
@@ -40,6 +44,8 @@ export async function placeBooking(_prev: BookingState, form: FormData): Promise
     const qty = Math.floor(Number(line.qty))
     if (!meal) return fail("Something in your basket is no longer on this week’s menu. Please check your basket.")
     if (!(qty >= 1 && qty <= 50)) return fail("Please check the quantities in your basket.")
+    const left = portionsLeft(meal)
+    if (left !== null && qty > left) return fail(soldOutMessage(meal.name, left))
     items.push({ meal, qty })
   }
   const subtotal = items.reduce((t, i) => t + i.meal.price * i.qty, 0)
@@ -47,7 +53,19 @@ export async function placeBooking(_prev: BookingState, form: FormData): Promise
 
   const customer = await currentCustomer()
   let ref = newRef()
+  let short: string | null = null
   await sql.begin(async (tx) => {
+    // One booking at a time per Saturday, so two people can't both take the last portions.
+    await tx`SELECT id FROM weeks WHERE id = ${week.id} FOR UPDATE`
+    const stock = await tx<{ meal_id: number; portions: number | null; booked: number }[]>`
+      SELECT wm.meal_id, wm.portions, COALESCE(b.booked, 0)::int AS booked
+      FROM week_meals wm LEFT JOIN (${bookedSql(week.id)}) b ON b.meal_id = wm.meal_id
+      WHERE wm.week_id = ${week.id}`
+    for (const i of items) {
+      const row = stock.find((r) => Number(r.meal_id) === i.meal.id)
+      const left = row ? portionsLeft(row) : 0
+      if (left !== null && i.qty > left) { short = soldOutMessage(i.meal.name, left); return }
+    }
     for (let tries = 0; (await tx`SELECT 1 FROM bookings WHERE ref = ${ref}`).length && tries < 5; tries++) ref = newRef()
     const [b] = await tx<{ id: number }[]>`
       INSERT INTO bookings (ref, week_id, customer_id, customer_name, phone, email, fulfilment, address, notes, subtotal, delivery_fee, total)
@@ -60,6 +78,7 @@ export async function placeBooking(_prev: BookingState, form: FormData): Promise
     if (customer) await notifyBooking(tx as unknown as typeof sql, b.id, "received", s.locale)
     if (customer) await tx`UPDATE customers SET phone = ${fields.phone}, address = CASE WHEN ${fulfilment} = 'delivery' THEN ${fields.address} ELSE address END WHERE id = ${customer.id}`
   })
+  if (short) return fail(short)
   redirect(`/order/${ref}?new=1`)
 }
 

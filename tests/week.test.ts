@@ -78,3 +78,19 @@ test("post pictures and videos: only uploaded files, https and YouTube embeds su
   const bad = cleanRich('<p>x</p><img src="javascript:alert(1)"><img src="data:image/png;base64,AA"><img src="/api/media/../secret.jpg"><iframe src="https://evil.com/embed/dQw4w9WgXcQ"></iframe><video src="//evil.com/a.mp4"></video>')
   assert.equal(bad, "<p>x</p>")
 })
+
+test("time until booking closes, in words", async () => {
+  const { timeUntil } = await import("../lib/week")
+  const now = new Date("2026-12-16T10:00:00Z")
+  assert.equal(timeUntil(new Date("2026-12-18T15:00:00Z"), now), "2 days, 5 hours")
+  assert.equal(timeUntil(new Date("2026-12-17T10:00:00Z"), now), "1 day")
+  assert.equal(timeUntil(new Date("2026-12-16T13:20:00Z"), now), "3 hours, 20 minutes")
+  assert.equal(timeUntil(new Date("2026-12-16T10:00:20Z"), now), "1 minute")
+})
+
+test("portions left", async () => {
+  const { portionsLeft } = await import("../lib/week")
+  assert.equal(portionsLeft({ portions: null, booked: 12 }), null)
+  assert.equal(portionsLeft({ portions: 5, booked: 3 }), 2)
+  assert.equal(portionsLeft({ portions: 2, booked: 4 }), 0)
+})

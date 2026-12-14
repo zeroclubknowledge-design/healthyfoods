@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { ActionForm, ConfirmButton } from "@/components/admin/forms"
 import { deleteWeek, saveWeek } from "@/lib/admin-actions"
 import { sql } from "@/lib/db"
-import { weekCols, type Meal, type Week } from "@/lib/data"
+import { bookedSql, weekCols, type Meal, type Week } from "@/lib/data"
 import { formatMoney } from "@/lib/money"
 import { getSettings } from "@/lib/settings"
 import { dateInZone, formatDay, nextSaturday } from "@/lib/week"
@@ -13,7 +13,11 @@ export default async function EditWeek({ params, searchParams }: { params: Promi
   const week = id === "new" ? null : (await sql<Week[]>`SELECT ${weekCols} FROM weeks WHERE id = ${Number(id) || 0}`)[0]
   if (id !== "new" && !week) notFound()
   const meals = await sql<Meal[]>`SELECT * FROM meals WHERE available ORDER BY category, sort_order, name`
-  const chosen = new Set(week ? (await sql<{ meal_id: number }[]>`SELECT meal_id FROM week_meals WHERE week_id = ${week.id}`).map((r) => r.meal_id) : meals.map((m) => m.id))
+  const picked = week ? await sql<{ meal_id: number; portions: number | null; booked: number }[]>`
+    SELECT wm.meal_id, wm.portions, COALESCE(b.booked, 0)::int AS booked
+    FROM week_meals wm LEFT JOIN (${bookedSql(week.id)}) b ON b.meal_id = wm.meal_id WHERE wm.week_id = ${week.id}` : []
+  const chosen = new Set(week ? picked.map((r) => Number(r.meal_id)) : meals.map((m) => m.id))
+  const stock = new Map(picked.map((r) => [Number(r.meal_id), r]))
   // Suggest the first Saturday that has no menu yet.
   let suggested = nextSaturday(dateInZone(new Date(), s.timezone))
   if (!week) {
@@ -33,15 +37,25 @@ export default async function EditWeek({ params, searchParams }: { params: Promi
           </div>
           <div className="field">
             <span className="label">Meals on this menu</span>
+            <p className="hint" style={{ margin: "0 0 .6rem" }}>Portions: how many of each meal you will cook. Customers see how many are left, and booking stops at zero. Leave it blank for no limit.</p>
             {meals.length === 0 ? <p className="muted">No meals yet. <Link className="link" href="/admin/meals/new">Add a meal</Link> first.</p> : (
               <div className="pickmeals">
-                {meals.map((m) => (
-                  <label key={m.id}>
-                    <input type="checkbox" name="meals" value={m.id} defaultChecked={chosen.has(m.id)} />
-                    {m.photo_url ? <img src={m.photo_url} alt="" /> : <span className="noimg" />}
-                    <span>{m.name}<br /><small className="muted">{formatMoney(m.price, s.currency, s.locale)}</small></span>
-                  </label>
-                ))}
+                {meals.map((m) => {
+                  const st = stock.get(m.id)
+                  return (
+                    <div key={m.id} className="pickmeal">
+                      <label>
+                        <input type="checkbox" name="meals" value={m.id} defaultChecked={chosen.has(m.id)} />
+                        {m.photo_url ? <img src={m.photo_url} alt="" /> : <span className="noimg" />}
+                        <span>{m.name}<br /><small className="muted">{formatMoney(m.price, s.currency, s.locale)}{st?.booked ? ` · ${st.booked} booked` : ""}</small></span>
+                      </label>
+                      <span className="portions">
+                        <label htmlFor={`portions_${m.id}`}>Portions</label>
+                        <input id={`portions_${m.id}`} name={`portions_${m.id}`} type="number" inputMode="numeric" min={0} max={9999} placeholder="No limit" defaultValue={st?.portions ?? ""} />
+                      </span>
+                    </div>
+                  )
+                })}
               </div>
             )}
           </div>

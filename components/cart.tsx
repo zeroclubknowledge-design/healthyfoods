@@ -5,10 +5,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { createPortal } from "react-dom"
 import { formatMoney } from "@/lib/money"
 
-export type CartLine = { id: number; name: string; price: number; photo: string; qty: number }
+/** max: portions still free when the meal was added (null or missing = no limit). The server checks again on booking. */
+export type CartLine = { id: number; name: string; price: number; photo: string; qty: number; max?: number | null }
+const cap = (l: { max?: number | null }) => Math.min(50, l.max ?? 50)
 type Ctx = {
   lines: CartLine[]; count: number; subtotal: number; total: string; weekId: number | null; isOpen: boolean
-  open: () => void; close: () => void; add: (l: Omit<CartLine, "qty">) => void; setQty: (id: number, qty: number) => void; clear: () => void
+  open: () => void; close: () => void; add: (l: Omit<CartLine, "qty">, qty?: number) => void; setQty: (id: number, qty: number) => void; clear: () => void
   money: (minor: number) => string; canOrder: boolean
 }
 const CartContext = createContext<Ctx | null>(null)
@@ -44,11 +46,14 @@ export function CartProvider({ children, weekId, canOrder, currency, locale }: {
     if (ready) localStorage.setItem(KEY, JSON.stringify({ weekId, lines }))
   }, [ready, weekId, lines])
 
-  const add = useCallback((l: Omit<CartLine, "qty">) => {
-    setLines((cur) => cur.some((x) => x.id === l.id) ? cur.map((x) => x.id === l.id ? { ...x, qty: Math.min(50, x.qty + 1) } : x) : [...cur, { ...l, qty: 1 }])
+  const add = useCallback((l: Omit<CartLine, "qty">, qty = 1) => {
+    if (cap(l) <= 0) return
+    setLines((cur) => cur.some((x) => x.id === l.id)
+      ? cur.map((x) => x.id === l.id ? { ...x, max: l.max, qty: Math.min(cap(l), x.qty + qty) } : x)
+      : [...cur, { ...l, qty: Math.min(cap(l), Math.max(1, qty)) }])
   }, [])
   const setQty = useCallback((id: number, qty: number) => {
-    setLines((cur) => qty <= 0 ? cur.filter((x) => x.id !== id) : cur.map((x) => x.id === id ? { ...x, qty: Math.min(50, qty) } : x))
+    setLines((cur) => qty <= 0 ? cur.filter((x) => x.id !== id) : cur.map((x) => x.id === id ? { ...x, qty: Math.min(cap(x), qty) } : x))
   }, [])
   const clear = useCallback(() => setLines([]), [])
   const money = useCallback((m: number) => formatMoney(m, currency, locale), [currency, locale])
@@ -91,12 +96,12 @@ export function CartProvider({ children, weekId, canOrder, currency, locale }: {
               {line.photo ? <img src={line.photo} alt="" width={64} height={64} className="o-photo" /> : <span />}
               <div style={{ minWidth: 0 }}>
                 <p className="o-line-name">{line.name}</p>
-                <p className="o-line-mods">{money(line.price)} each</p>
+                <p className="o-line-mods">{money(line.price)} each{line.max != null && line.qty >= cap(line) ? ` · only ${line.max} left` : ""}</p>
                 <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap" }}>
                   <div className="o-stepper">
                     <button type="button" onClick={() => setQty(line.id, line.qty - 1)} aria-label={line.qty === 1 ? `Remove ${line.name}` : `One less ${line.name}`}><Minus /></button>
                     <output aria-live="polite">{line.qty}</output>
-                    <button type="button" onClick={() => setQty(line.id, line.qty + 1)} aria-label={`One more ${line.name}`}><Plus /></button>
+                    <button type="button" onClick={() => setQty(line.id, line.qty + 1)} disabled={line.qty >= cap(line)} aria-label={`One more ${line.name}`}><Plus /></button>
                   </div>
                   <button type="button" className="o-remove" onClick={() => setQty(line.id, 0)}>Remove</button>
                 </div>
@@ -149,16 +154,45 @@ export function AddButton({ meal }: { meal: Omit<CartLine, "qty"> }) {
   const { lines, add, setQty, canOrder } = useCart()
   const line = lines.find((l) => l.id === meal.id)
   if (!canOrder) return null
+  if (meal.max === 0 && !line) return <span className="o-soldout">Sold out</span>
   if (line) {
     return (
       <div className="o-stepper" onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={() => setQty(meal.id, line.qty - 1)} aria-label={`One less ${meal.name}`}><Minus /></button>
         <output aria-live="polite">{line.qty}</output>
-        <button type="button" onClick={() => setQty(meal.id, line.qty + 1)} aria-label={`One more ${meal.name}`}><Plus /></button>
+        <button type="button" onClick={() => add(meal)} disabled={line.qty >= cap(meal)} aria-label={`One more ${meal.name}`}><Plus /></button>
       </div>
     )
   }
   return <button type="button" className="o-plus" aria-label={`Add ${meal.name} to your order`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); add(meal) }}><Plus /></button>
+}
+
+/** The meal page's order box: choose how many, add them, then change the amount right there. */
+export function MealOrder({ meal, closedNote }: { meal: Omit<CartLine, "qty">; closedNote: string }) {
+  const { lines, add, setQty, canOrder, open, money } = useCart()
+  const line = lines.find((l) => l.id === meal.id)
+  const [qty, setPick] = useState(1)
+  const max = cap(meal)
+  if (!canOrder) return <p className="o-meal-closed">{closedNote}</p>
+  if (max <= 0 && !line) return <button type="button" className="o-btn o-btn-wide" disabled>Sold out for this Saturday</button>
+  const shown = line ? line.qty : Math.min(qty, max)
+  const change = (n: number) => line ? setQty(meal.id, Math.max(0, Math.min(max, n))) : setPick(Math.max(1, Math.min(max, n)))
+  const over = line && line.qty > max
+  return (
+    <>
+    {over ? <p className="o-error" role="alert" style={{ margin: "1rem 0 0" }}>{max > 0 ? `Only ${max} left now. Lower the amount in your order to ${max} before booking.` : "This meal has just sold out. Please remove it from your order."}</p> : null}
+    <div className="o-meal-order">
+      <div className="o-stepper">
+        <button type="button" onClick={() => change(shown - 1)} disabled={!line && shown <= 1} aria-label={line && shown === 1 ? `Remove ${meal.name} from your order` : "One less"}><Minus /></button>
+        <output aria-live="polite" aria-label="Quantity">{shown}</output>
+        <button type="button" onClick={() => change(shown + 1)} disabled={shown >= max} aria-label="One more"><Plus /></button>
+      </div>
+      {line
+        ? <button type="button" className="o-btn o-meal-add" data-in="true" onClick={open}><span>Added ✓</span><small>View order</small></button>
+        : <button type="button" className="o-btn o-meal-add" onClick={() => { add(meal, shown); setPick(1) }}><span>Add to order</span><small>{money(meal.price * shown)}</small></button>}
+    </div>
+    </>
+  )
 }
 
 /** On the confirmation page of a new booking: empty the basket. */

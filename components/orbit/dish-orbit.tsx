@@ -367,7 +367,7 @@ export function DishOrbit({
           </div>
 
           <div className="dsh-acts">
-            {dish ? <Link className="dsh-btn dsh-more" href={dish.href}>See the menu</Link> : null}
+            {dish ? <Link className="dsh-btn dsh-more" href={dish.href}>About this meal</Link> : null}
           </div>
 
           <div className="dsh-strip" style={{ "--dsh-vis": visible } as React.CSSProperties}>
