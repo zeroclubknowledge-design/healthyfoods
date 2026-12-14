@@ -5,8 +5,9 @@ import { Arcs } from "@/components/orbit/Arcs"
 import { getPosts } from "@/lib/data"
 import { readingMinutes } from "@/lib/markdown"
 import { getSettings } from "@/lib/settings"
+import { share } from "@/lib/share"
 
-export const metadata: Metadata = { title: "Blog" }
+export const metadata: Metadata = { title: "Blog", ...share({ title: "Blog" }) }
 
 export default async function BlogPage() {
   const [s, posts] = await Promise.all([getSettings(), getPosts()])

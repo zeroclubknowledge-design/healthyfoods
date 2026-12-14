@@ -5,12 +5,15 @@ import { getPost } from "@/lib/data"
 import { readingMinutes } from "@/lib/markdown"
 import { plainText, renderRich } from "@/lib/rich"
 import { getSettings } from "@/lib/settings"
+import { share } from "@/lib/share"
 
 type P = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const p = await getPost((await params).slug)
-  return p ? { title: p.title, description: plainText(p.excerpt), openGraph: p.cover_url ? { images: [p.cover_url] } : undefined } : {}
+  if (!p) return {}
+  const description = plainText(p.excerpt)
+  return { title: p.title, description, ...share({ title: p.title, description, image: p.cover_url, path: `/blog/${p.slug}` }) }
 }
 
 export default async function PostPage({ params }: P) {

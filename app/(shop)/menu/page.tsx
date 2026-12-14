@@ -7,8 +7,9 @@ import { getCurrentWeek } from "@/lib/data"
 import { sectionTitle, toPlateCard } from "@/lib/plates"
 import { getSettings } from "@/lib/settings"
 import { formatDay } from "@/lib/week"
+import { share } from "@/lib/share"
 
-export const metadata: Metadata = { title: "This week’s menu" }
+export const metadata: Metadata = { title: "This week’s menu", ...share({ title: "This week’s menu" }) }
 
 export default async function MenuPage() {
   const [s, week] = await Promise.all([getSettings(), getCurrentWeek()])

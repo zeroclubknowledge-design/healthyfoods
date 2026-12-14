@@ -20,12 +20,13 @@ import { getSettings, socialLinks } from "@/lib/settings"
 import { STOCK_FOOD } from "@/lib/stock"
 import { formatDay } from "@/lib/week"
 import { arcPath } from "@/components/orbit/geometry"
+import { share } from "@/lib/share"
 
 const CHEF_ARC = arcPath(110, 250, 200, 250, 190, 52)
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings()
-  return { title: { absolute: `${s.shop_name} | Fresh meals cooked every Saturday` }, description: s.tagline }
+  return { title: { absolute: `${s.shop_name} | Fresh meals cooked every Saturday` }, description: s.tagline, ...share({ description: s.tagline, path: "/" }) }
 }
 
 export default async function Home() {

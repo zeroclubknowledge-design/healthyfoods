@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 import { TrackForm } from "@/components/track-form"
+import { share } from "@/lib/share"
 
-export const metadata: Metadata = { title: "Track an order" }
+export const metadata: Metadata = { title: "Track an order", ...share({ title: "Track an order" }) }
 
 export default function TrackPage() {
   return (

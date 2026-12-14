@@ -11,6 +11,7 @@ import { formatMoney } from "@/lib/money"
 import { FEW_LEFT, pastel, splitName, toPlateCard } from "@/lib/plates"
 import { plainText, renderRich, renderRichInline } from "@/lib/rich"
 import { getSettings } from "@/lib/settings"
+import { share } from "@/lib/share"
 import { addDays, bookingWindow, formatDay, timeUntil } from "@/lib/week"
 
 type Props = { params: Promise<{ id: string }> }
@@ -26,7 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const meal = await mealFor((await params).id)
   if (!meal) return { title: "Meal" }
   const about = plainText(meal.description).slice(0, 180)
-  return { title: meal.name, description: about || `${meal.name}, cooked fresh on Saturday.`, openGraph: meal.photo_url ? { images: [meal.photo_url] } : undefined }
+  const description = about || `${meal.name}, cooked fresh on Saturday.`
+  return { title: meal.name, description, ...share({ title: meal.name, description, image: meal.photo_url, path: `/menu/${meal.id}` }) }
 }
 
 const SPICE = ["", "Mild", "Medium", "Hot"]
